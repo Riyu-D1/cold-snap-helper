@@ -147,6 +147,22 @@ async function main() {
     const shot = await client.send("Page.captureScreenshot", { format: "png" });
     writeFileSync("/tmp/dayfive-mobile-results.png", Buffer.from(shot.data, "base64"));
 
+    await evaluate(client, "document.querySelector('#replayButton').click(); true");
+    await waitFor(() => evaluate(client, "document.querySelector('#replayPanel').textContent.includes('Coldest day 2022-12-16')"), "offline replay results", 12000);
+    const replay = await evaluate(client, `({
+      replayText: document.querySelector('#replayPanel').textContent,
+      timelineDays: document.querySelectorAll('.timeline-day').length,
+      printRows: document.querySelectorAll('#printRows tr').length,
+      weakest: document.querySelector('#weakestLink').textContent,
+      errors: window.__errors || []
+    })`);
+    await evaluate(client, "document.querySelector('[data-apply-weakest]').click(); true");
+    await waitFor(() => evaluate(client, "document.querySelector('#weakestLink').textContent.includes('After the suggested change')"), "weakest-link rerun", 12000);
+    const improvement = await evaluate(client, `({
+      text: document.querySelector('#weakestLink').textContent,
+      errors: window.__errors || []
+    })`);
+
     const external = before.resources.filter((name) => !name.startsWith(`http://127.0.0.1:${HTTP_PORT}/`) && !name.startsWith(`http://localhost:${HTTP_PORT}/`));
     const failures = [];
     if (before.scrollWidth > before.width) failures.push(`horizontal scroll before run: ${before.scrollWidth}px > ${before.width}px`);
@@ -159,6 +175,15 @@ async function main() {
     if (!after.delta.includes("fewer left unvisited")) failures.push("A/B delta card missing");
     if (external.length > 0) failures.push(`external resources loaded: ${external.join(", ")}`);
     if (after.errors.length > 0) failures.push(`browser errors: ${after.errors.join("; ")}`);
+    if (replay.timelineDays !== 21) failures.push(`expected 21 replay timeline days, got ${replay.timelineDays}`);
+    if (replay.printRows !== 21) failures.push(`expected 21 replay print rows, got ${replay.printRows}`);
+    if (!replay.replayText.includes("ERA5 reanalysis")) failures.push("replay panel missing reconstructed-weather label");
+    if (!replay.replayText.includes("modelled peak need 2022-12-20")) failures.push("replay panel missing modelled peak need");
+    if (!replay.replayText.includes("NHS England")) failures.push("replay panel missing documented-window citation");
+    if (!replay.weakest.includes("Weakest link")) failures.push("weakest-link panel missing");
+    if (replay.errors.length > 0) failures.push(`browser replay errors: ${replay.errors.join("; ")}`);
+    if (!improvement.text.includes("After the suggested change")) failures.push("weakest-link rerun delta missing");
+    if (improvement.errors.length > 0) failures.push(`browser improvement errors: ${improvement.errors.join("; ")}`);
 
     console.log(JSON.stringify({
       status: failures.length ? "FAIL" : "PASS",
@@ -172,6 +197,12 @@ async function main() {
         printRows: after.printRows,
         dayText: after.dayText,
         stateText: after.stateText,
+      },
+      replay: {
+        timelineDays: replay.timelineDays,
+        printRows: replay.printRows,
+        hasWeakestLink: replay.weakest.includes("Weakest link"),
+        improvementShown: improvement.text.includes("After the suggested change"),
       },
       screenshot: "/tmp/dayfive-mobile-results.png",
       failures,

@@ -73,6 +73,20 @@
         </div>
       </section>
 
+
+      <section class="panel replay-panel" id="replay" aria-labelledby="replayTitle">
+        <div>
+          <p class="section-kicker">Optional · December 2022 weather replay</p>
+          <h2 id="replayTitle">Run the same street through a real past freeze.</h2>
+          <p class="plain-note">Historical ERA5 weather from a London reference point drives the same fictional households and plan. This is a weather replay with modelled households, not evidence about what happened to any real person.</p>
+        </div>
+        <div class="action-row">
+          <button type="button" id="replayButton" class="secondary">Run December 2022 replay</button>
+          <button type="button" id="replayBackButton" class="secondary" hidden>Back to bundled street</button>
+        </div>
+        <div id="replayPanel" class="context-card" hidden></div>
+      </section>
+
       <section class="planner-grid" id="planner" aria-labelledby="plannerTitle">
         <div class="panel plan-panel">
           <p class="section-kicker">2 · Build the plan</p>
@@ -202,6 +216,7 @@
           <section aria-labelledby="failureTitle">
             <h3 id="failureTitle">What breaks the plan most often?</h3>
             <ol class="failure-list" id="failureList"></ol>
+            <div class="weakest-link" id="weakestLink" aria-live="polite"></div>
           </section>
         </div>
       </section>
@@ -212,12 +227,14 @@
         <div class="honesty-grid">
           <div>
             <h3>What the simulation does</h3>
+            <p id="paramCounts" class="plain-note"></p>
             <p>It uses fixed seeded random streams. The same plan and seed always produce the same result. The A/B comparison is paired: households, weather, and failure draws do not shuffle when the checking policy changes.</p>
             <p>Cold exposure accumulates first. Need for a visit appears later using a lag shape that peaks around five days after cold weather, then check-ins, escalation, and limited visit capacity decide whether anyone finds it.</p>
           </div>
           <div>
             <h3>What it does not do</h3>
             <p>It does not predict illness, death, ambulance demand, or what will happen to a real person. It does not use real vulnerable-person locations or send real messages.</p>
+            <p>Not modelled: power cuts, heating breakdowns, care-worker rosters, medicines, hospital care, falls, mental health, informal help already in place, or any real household outcome. The December 2022 replay uses reconstructed weather after the fact, so it cannot show what forecasters, neighbours, or services knew at the time.</p>
             <p><strong>This is a planning stress test, not a prediction about any person or street.</strong></p>
           </div>
         </div>

@@ -394,6 +394,9 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
   const peakLagDay = kernel.indexOf(Math.max(...kernel));
   const markers = weatherDayMarkers(weather, PARAMS.thawMinTempC.value);
   const dayFiveIndex = Math.min(dayCount - 1, markers.coldestDay + peakLagDay);
+  if (!plan.stopAtThaw) {
+    plan.continueUntilDay = dayFiveIndex;
+  }
 
   const exposureByDay = coldExposureByDay(street, weather);
   const deterministicHazard = convolveNeedHazard(exposureByDay, dayCount);

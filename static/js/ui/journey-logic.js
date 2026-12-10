@@ -143,3 +143,98 @@ export function reliabilityRows(stopResult, continueResult) {
     },
   ];
 }
+
+export function deriveWeakestLink(result, plan) {
+  const top = sortedFailureModes(result)[0];
+  if (!top || top.count === 0) {
+    return {
+      mode: "none",
+      title: "No dominant failure mode",
+      explanation: "No failure events were modelled, so there is no weakest link to fix.",
+      change: null,
+    };
+  }
+  if (top.mode === "capacity") {
+    return {
+      mode: top.mode,
+      title: "Add one routine visit slot",
+      explanation: "The most common break is the visit queue filling up. The transparent rule is to add one visit per day and re-run the same seeded freeze.",
+      change: { type: "capacity", amount: 1 },
+    };
+  }
+  if (top.mode === "delayedEscalation") {
+    return {
+      mode: top.mode,
+      title: "Escalate sooner",
+      explanation: "The most common break is late escalation. The transparent rule is to shorten every escalation delay to two hours and re-run the same seeded freeze.",
+      change: { type: "escalation-delay", hours: 2 },
+    };
+  }
+  if (top.mode === "unavailableNeighbour") {
+    return {
+      mode: top.mode,
+      title: "Try a call before the neighbour knock",
+      explanation: "The most common break is the neighbour being unavailable. The transparent rule is to put a call before the knock, while keeping the visit as the final step.",
+      change: { type: "escalation-order", order: ["call", "knock"] },
+    };
+  }
+  if (top.mode === "missedReply" || top.mode === "deadBattery") {
+    const hasText = plan.checkIns.some((check) => check.channel === "text");
+    return {
+      mode: top.mode,
+      title: hasText ? "Turn the first text into a call" : "Add an early morning call",
+      explanation: hasText
+        ? "The most common break is phone contact not being answered. The transparent rule is to make the first text check a call instead, then re-run the same seeded freeze."
+        : "The most common break is phone contact not being answered. The transparent rule is to add one early call, then re-run the same seeded freeze.",
+      change: hasText ? { type: "first-text-to-call" } : { type: "add-call", hour: 7 },
+    };
+  }
+  return {
+    mode: top.mode,
+    title: "Keep checking one day longer",
+    explanation: "No specific rule matches the top failure mode, so the fallback rule is to extend checking by one day.",
+    change: { type: "extend", days: 1 },
+  };
+}
+
+export function applyWeakestLinkChange(plan, change) {
+  const next = structuredClone(plan);
+  if (!change) return next;
+  if (change.type === "capacity") {
+    next.visitCapacityPerDay += change.amount;
+  } else if (change.type === "escalation-delay") {
+    next.escalation = next.escalation.map((step) => ({ ...step, delayHours: Math.max(change.hours, step.delayHours / 2) }));
+  } else if (change.type === "escalation-order") {
+    const visit = next.escalation.filter((step) => step.channel === "visit");
+    const delays = next.escalation.map((step) => step.delayHours);
+    next.escalation = [
+      { channel: change.order[0], delayHours: delays[0] || 2 },
+      { channel: change.order[1], delayHours: delays[1] || 4 },
+      ...(visit.length ? visit : [{ channel: "visit", delayHours: delays[2] || 6 }]),
+    ];
+  } else if (change.type === "first-text-to-call") {
+    const index = next.checkIns.findIndex((check) => check.channel === "text");
+    if (index >= 0) next.checkIns[index] = { ...next.checkIns[index], channel: "call" };
+  } else if (change.type === "add-call") {
+    next.checkIns = [...next.checkIns, { hour: change.hour, channel: "call" }].sort((a, b) => a.hour - b.hour);
+  } else if (change.type === "extend") {
+    next.continueUntilDay += change.days;
+  }
+  return next;
+}
+
+export function improvementDelta(before, after) {
+  const stillBefore = before.highlighted.stillUnvisitedDayFive;
+  const stillAfter = after.highlighted.stillUnvisitedDayFive;
+  const foundBefore = before.foundWithin24h;
+  const foundAfter = after.foundWithin24h;
+  return {
+    stillBefore,
+    stillAfter,
+    stillDelta: stillBefore - stillAfter,
+    foundBefore,
+    foundAfter,
+    foundDelta: foundAfter - foundBefore,
+    plainEnglish: `After the suggested change, Mrs A is still unvisited in ${formatPercent(stillAfter)} of need episodes, compared with ${formatPercent(stillBefore)} before. Found within 24 hours moves from ${formatPercent(foundBefore)} to ${formatPercent(foundAfter)}.`,
+  };
+}

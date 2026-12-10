@@ -1,3 +1,5 @@
 import "./sim.test.mjs";
 import "./ui-logic.test.mjs";
 import "./live.test.mjs";
+
+import "./replay.test.mjs";

@@ -288,9 +288,22 @@ h3 {
   font-size: 0.82rem;
 }
 
-.live-panel {
+.live-panel,
+.replay-panel {
   margin-top: 1rem;
   background: #0f2c3e;
+}
+
+.weakest-link {
+  margin-top: 0.7rem;
+  padding: 0.8rem;
+  border: 1px solid #58748a;
+  border-radius: 0.75rem;
+  background: #10283a;
+}
+
+.weakest-link button {
+  margin-top: 0.55rem;
 }
 
 .postcode-form {

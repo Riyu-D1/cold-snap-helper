@@ -4,6 +4,8 @@ import { bundledSampleWeather } from "../sim/weather-scenarios.js";
 import { createStreetRenderer } from "../render/street-canvas.js";
 import { fetchLiveWeatherForPostcode, imdContext } from "../live/weather-live.js";
 import { fetchUkhsaPanel, loadBundledWarmSpaces, nearestWarmSpaces, ukhsaPanelState } from "../live/panels.js";
+import { DEC2022_ARCHIVE } from "../data/dec2022-archive.js";
+import { PARAMS } from "../sim/params.js";
 import {
   FAILURE_MODE_LABELS,
   buildTimeline,
@@ -15,6 +17,9 @@ import {
   frameForDay,
   reliabilityRows,
   sortedFailureModes,
+  deriveWeakestLink,
+  applyWeakestLinkChange,
+  improvementDelta,
   stateSummary,
 } from "./journey-logic.js";
 
@@ -50,6 +55,11 @@ const elements = {
   warmSpacesPanel: document.querySelector("#warmSpacesPanel"),
   resultsProvenance: document.querySelector("#resultsProvenance"),
   provenanceDock: document.querySelector(".provenance-dock"),
+  replayButton: document.querySelector("#replayButton"),
+  replayBackButton: document.querySelector("#replayBackButton"),
+  replayPanel: document.querySelector("#replayPanel"),
+  weakestLink: document.querySelector("#weakestLink"),
+  paramCounts: document.querySelector("#paramCounts"),
 };
 
 const street = generateStreet({ seed: `${DEMO_SEED}:street` });
@@ -221,6 +231,92 @@ function renderFailures(result) {
   `).join("");
 }
 
+function renderWeakestLink(result, plan) {
+  const suggestion = deriveWeakestLink(result, plan);
+  latest.suggestion = suggestion;
+  const improvement = latest.improvement;
+  elements.weakestLink.innerHTML = `
+    <strong>Weakest link: ${escapeHtml(FAILURE_MODE_LABELS[suggestion.mode] || "none dominant")}</strong>
+    <p>${escapeHtml(suggestion.explanation)}</p>
+    ${suggestion.change ? `<button type="button" class="secondary" data-apply-weakest>${escapeHtml(suggestion.title)} and re-run</button>` : ""}
+    ${improvement ? `<p class="delta-note"><strong>${escapeHtml(improvement.suggestion.title)}</strong> — ${escapeHtml(improvement.delta.plainEnglish)}</p>` : ""}
+  `;
+}
+
+function syncPlanToForm(plan) {
+  if (plan.checkIns[0]) {
+    document.querySelector("#morningHour").value = String(plan.checkIns[0].hour);
+    document.querySelector("#morningChannel").value = plan.checkIns[0].channel;
+  }
+  if (plan.checkIns[1]) {
+    document.querySelector("#eveningHour").value = String(plan.checkIns[1].hour);
+    document.querySelector("#eveningChannel").value = plan.checkIns[1].channel;
+  }
+  document.querySelector("#capacity").value = String(plan.visitCapacityPerDay);
+  const firstDelay = plan.escalation[0]?.delayHours;
+  if ([2, 4, 6].includes(firstDelay)) document.querySelector("#escalationDelay").value = String(firstDelay);
+  const order = plan.escalation.slice(0, 2).map((step) => step.channel).join("-");
+  if (order === "call-knock" || order === "knock-call") document.querySelector("#escalationOrder").value = order;
+}
+
+function applySuggestionAndRerun() {
+  if (!latest?.suggestion?.change) return;
+  const before = latest.selected;
+  const improvedPlan = applyWeakestLinkChange(latest.plan, latest.suggestion.change);
+  syncPlanToForm(improvedPlan);
+  const stop = policyResult(improvedPlan, true);
+  const cont = policyResult(improvedPlan, false);
+  const improvedSelected = improvedPlan.selectedPolicy === "stop" ? stop : cont;
+  latest = {
+    stop,
+    cont,
+    selected: improvedSelected,
+    plan: improvedPlan,
+    weather: activeWeather,
+    improvement: {
+      suggestion: latest.suggestion,
+      delta: improvementDelta(before, improvedSelected),
+    },
+  };
+  elements.statusMessage.textContent = "Suggested change applied and re-run with the same seed. Numbers remain modelled stress-test outcomes.";
+  renderAllResults();
+}
+
+function renderReplayPanel(result) {
+  if (activeWeather !== DEC2022_ARCHIVE) {
+    elements.replayPanel.hidden = true;
+    return;
+  }
+  const windows = DEC2022_ARCHIVE.documentedWindows.map((window) => `
+    <li>${escapeHtml(window.label)}, ${escapeHtml(formatIsoDate(window.startDate))}–${escapeHtml(formatIsoDate(window.endDate))}: <a href="${escapeHtml(window.sourceUrl)}" target="_blank" rel="noreferrer">${escapeHtml(window.source)}</a></li>
+  `).join("");
+  const limitations = DEC2022_ARCHIVE.limitations.map((limitation) => `<li>${escapeHtml(limitation)}</li>`).join("");
+  const truncation = result.markers.peakNeedDay === activeWeather.daily.length - 1
+    ? "<li>The modelled peak lands on the final bundled archive day, so the consequence tail is truncated; treat exact end-of-window timing cautiously.</li>"
+    : "";
+  elements.replayPanel.hidden = false;
+  elements.replayPanel.innerHTML = `
+    <h3><span class="badge badge-official">OFFICIAL</span> December 2022 weather replay · <span class="badge badge-modelled">MODELLED</span> households</h3>
+    <p>${escapeHtml(DEC2022_ARCHIVE.source)}. Bundled ${escapeHtml(DEC2022_ARCHIVE.fetchedAt)} for ${escapeHtml(DEC2022_ARCHIVE.place)}.</p>
+    <p><span class="badge badge-modelled">MODELLED</span> Coldest day ${escapeHtml(result.markers.coldestDate)}, thaw ${escapeHtml(result.markers.thawDate)}, modelled peak need ${escapeHtml(result.markers.peakNeedDate)}.</p>
+    <h4>Documented windows</h4>
+    <ul>${windows}</ul>
+    <h4>Limits that matter</h4>
+    <ul>${limitations}${truncation}</ul>
+  `;
+}
+
+function runReplay() {
+  activeWeather = DEC2022_ARCHIVE;
+  activePlace = null;
+  updateProvenanceDock();
+  elements.replayBackButton.hidden = false;
+  elements.contextPanels.hidden = true;
+  elements.replayPanel.hidden = false;
+  elements.replayPanel.innerHTML = "<p>Running the same seeded plan through bundled December 2022 weather…</p>";
+  elements.runButton.click();
+}
+
 function renderCalendar(result, plan) {
   const rows = calendarPlanRows(result);
   elements.printRows.innerHTML = rows.map((row) => `
@@ -230,7 +326,11 @@ function renderCalendar(result, plan) {
       <td>${escapeHtml(row.action)}</td>
     </tr>
   `).join("");
-  const weatherLabel = result.provenance === "LIVE" ? `LIVE weather for ${result.place}, fetched ${result.fetchedAt}` : "SAMPLE bundled fictional weather";
+  const weatherLabel = result.provenance === "LIVE"
+    ? `LIVE weather for ${result.place}, fetched ${result.fetchedAt}`
+    : result.provenance === "OFFICIAL"
+      ? "OFFICIAL ERA5 December 2022 archive weather, bundled for replay"
+      : "SAMPLE bundled fictional weather";
   elements.printProvenance.textContent = `Provenance: SAMPLE fictional street; ${weatherLabel}; MODELLED plan stress test. Plan uses ${capacityCaption(result)}. Generated in the browser; no personal data is stored by this app. In an emergency call 999; for non-emergency medical advice call 111; for power cuts call 105.`;
 }
 
@@ -244,7 +344,9 @@ function renderAllResults() {
   renderComparison(stop, cont);
   renderTimeline(selected);
   renderFailures(selected);
+  renderWeakestLink(selected, plan);
   renderCalendar(selected, plan);
+  renderReplayPanel(selected);
   elements.dayScrub.max = String(latest.weather.daily.length - 1);
   elements.dayScrub.disabled = false;
   elements.playPause.disabled = false;
@@ -264,6 +366,8 @@ function formatCacheAge(ms) {
 function updateProvenanceDock() {
   if (activeWeather.provenance === "LIVE") {
     elements.provenanceDock.innerHTML = `<span class="badge badge-live">LIVE</span> ${escapeHtml(activeWeather.place)}`;
+  } else if (activeWeather.provenance === "OFFICIAL") {
+    elements.provenanceDock.innerHTML = `<span class="badge badge-official">OFFICIAL</span> December 2022 weather replay · <span class="badge badge-sample">SAMPLE</span> households`;
   } else {
     elements.provenanceDock.innerHTML = `<span class="badge badge-sample">SAMPLE</span> bundled fictional street`;
   }
@@ -351,6 +455,8 @@ function returnToSample() {
   activePlace = null;
   updateProvenanceDock();
   elements.backToSample.hidden = true;
+  elements.replayBackButton.hidden = true;
+  elements.replayPanel.hidden = true;
   elements.contextPanels.hidden = true;
   elements.postcodeInput.value = "";
   elements.postcodeStatus.textContent = "Back to the bundled SAMPLE street and weather.";
@@ -407,6 +513,16 @@ function init() {
   elements.printButton.addEventListener("click", () => window.print());
   elements.postcodeForm.addEventListener("submit", useLivePostcode);
   elements.backToSample.addEventListener("click", returnToSample);
+  elements.replayButton.addEventListener("click", runReplay);
+  elements.replayBackButton.addEventListener("click", returnToSample);
+  elements.weakestLink.addEventListener("click", (event) => {
+    if (event.target.closest("[data-apply-weakest]")) applySuggestionAndRerun();
+  });
+  const counts = Object.values(PARAMS).reduce((acc, entry) => {
+    acc[entry.basis] = (acc[entry.basis] || 0) + 1;
+    return acc;
+  }, {});
+  elements.paramCounts.textContent = `Parameter register: ${counts.source || 0} sourced entries and ${counts.assumption || 0} explicit assumptions. Exact weights and failure probabilities are assumptions unless a citation is shown in docs/ASSUMPTIONS.md.`;
   updateProvenanceDock();
   elements.moduleStatus.hidden = true;
 }

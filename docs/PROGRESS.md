@@ -22,7 +22,7 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 | 1 engine | Complete | `node --test tests-js/`: 10/10 pass; `node tools/sim-summary.mjs --runs 1000`: coldest day 2 (2026-12-16), thaw day 4 (2026-12-18), peak-need day 8 (2026-12-22), Day Five marker day 7; stop-at-thaw highlighted still-unvisited 40.4%, continue-to-Day-Five 6.7%; runtime 169.1 ms for both policies |
 | 2 street UI/offline core | Complete | `node --test tests-js/`: 16/16 pass; `node tools/ui-smoke.mjs`: PASS at 360px, no horizontal scroll, zero external resources, full offline journey after network emulation offline, 2 A/B rows, 12 timeline days, 12 print rows; GUI manually inspected in Chrome; load-to-street 41 ms in smoke test; JS payload about 56 KB transferred |
 | 3 live context | Complete | `node --test tests-js/`: 25/25 pass; `node tools/ui-smoke.mjs`: PASS offline at 360px; browser matrix manually verified EN4 8TN live, IV2 3BW Scotland coverage label, CF10 1AA Wales coverage label, invalid postcode plain-English state, one-click return to SAMPLE; UKHSA parser real-page check returned ok with 9 regions refreshed 2026-12-09T11:59:11Z |
-| 4 replay + honesty panel | Pending | — |
+| 4 replay + honesty panel | Complete | 30/30 tests; offline replay smoke PASS |
 | 5 design/accessibility | Pending | — |
 | 6 hardening/deploy prep | Pending | — |
 | 7 deploy prep/submission docs | Pending | — |
@@ -97,6 +97,31 @@ Cache: one hour per postcode in localStorage, stale cache labelled after 429/net
 UKHSA real-page parser check: status ok, 9 regions, refresh 2026-12-09T11:59:11Z.
 ```
 
+
+Chunk 4, 10 Dec 2026:
+
+```text
+node --test tests-js/
+# tests 30
+# pass 30
+# fail 0
+
+node tools/ui-smoke.mjs
+status PASS
+viewport 360px wide
+horizontalScroll 360px scrollWidth vs 360px clientWidth
+externalResources []
+offlineJourney abRows 2, timelineDays 12, printRows 12
+replay timelineDays 21, printRows 21, hasWeakestLink true, improvementShown true
+```
+
+Replay evidence:
+- Bundled ERA5/Open-Meteo archive for a London reference point covers 2022-12-05 through 2022-12-25.
+- Modelled markers: coldest 2022-12-16; thaw 2022-12-19; peak need 2022-12-20; Day Five 2022-12-21.
+- Default-plan paired replay: Mrs A still unvisited on Day Five 149/756 (19.7%) when stopping at thaw versus 51/756 (6.7%) when continuing to Day Five.
+- Weakest-link rule: top failure `missedReply`; first text became a call. Still unvisited moved 51/756 to 50/756 (6.7% to 6.6%). This small honest effect is documented rather than hidden.
+- Documented windows have citations in docs/REPLAY.md: NHS England Level 3 alert (9–16 Dec) and Met Office extension/ice/transition (18–19 Dec).
+
 ## Decisions made
 
 - Node 24/22 do not treat a bare directory argument as a test entry in this repo layout. Added `tests-js/index.js` importing the test modules so the brief's exact command `node --test tests-js/` runs successfully.
@@ -107,11 +132,13 @@ UKHSA real-page parser check: status ok, 9 regions, refresh 2026-12-09T11:59:11Z
 - Timeline wording uses “modelled needs so far” because demand is cumulative need onset, while “still unvisited” is the unresolved subset.
 - Open-Meteo ensemble freeze probability, UKPN incidents, and EA flood warnings are deliberately cut as optional extras; live postcode weather, UKHSA alert context, and warm spaces are the implemented live layer.
 - Open-Meteo can return an incomplete final forecast day with null temperatures. The mapper truncates at the last complete day and records a visible warning rather than inventing weather. Cache key version bumped to v2 so older untruncated cached payloads are not reused.
+- Before final replay numbers were generated, the continue-to-Day-Five policy was corrected to continue to the computed Day Five index for the active horizon rather than the sample-horizon default. This is logged in docs/REPLAY.md as a policy-definition correction, not a parameter retune.
 - Warm-space source GeoJSON contained invalid NaN coordinate tokens. The bundling script skips affected records and records a source warning; 9,541 usable records remain in a 1.66 MB pruned bundle.
 
 ## Data/source issues and fallbacks
 
 - Open-Meteo final forecast day can be null; handled by labelled truncation.
+- The December 2022 archive window was extended beyond the example end date in DECISION.md (20 Dec) to 25 Dec because the lagged Day Five outcome would otherwise be truncated; justification and sources are in docs/REPLAY.md.
 - Warm spaces GeoJSON is not strict JSON because some records contain NaN coordinates; invalid records are skipped, never silently repaired.
 - UKHSA documented API metric was already known empty and is not used. The page parser now handles small per-region timestamp differences inside the newest nine-region block.
 
@@ -121,4 +148,4 @@ UKHSA real-page parser check: status ok, 9 regions, refresh 2026-12-09T11:59:11Z
 
 ## Resume instructions
 
-Read `README.md`, `docs/DECISION.md`, `docs/IDEA.md`, `docs/DEVIN-BRIEFS.md`, then this file. Continue with the first pending/incomplete chunk in the tracker. Use `PATH="$HOME/.nvm/versions/node/v24.22.3/bin:$PATH"` before Node commands.
+Read `README.md`, `docs/DECISION.md`, `docs/IDEA.md`, `docs/DEVIN-BRIEFS.md`, then this file. Continue with the first pending/incomplete chunk in the tracker. Use `PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH"` before Node commands.
