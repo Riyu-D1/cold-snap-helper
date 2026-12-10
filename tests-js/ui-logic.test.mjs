@@ -110,3 +110,15 @@ test("truncated weather produces an unavailable A/B comparison rather than a fal
   assert.match(delta.plainEnglish, /unavailable rather than relabelling/);
   assert.equal(formatPercent(null), "not available");
 });
+
+
+test("a suggested added call is the removable extra, not the original morning check", () => {
+  const split = splitCheckInsForForm([
+    { hour: 7, channel: "call", addedBySuggestion: true },
+    { hour: 9, channel: "text" },
+    { hour: 18, channel: "call" },
+  ]);
+  assert.deepEqual(split.morning, { hour: 9, channel: "text" });
+  assert.deepEqual(split.evening, { hour: 18, channel: "call" });
+  assert.deepEqual(split.extras, [{ hour: 7, channel: "call", addedBySuggestion: true }]);
+});

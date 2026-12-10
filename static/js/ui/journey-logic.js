@@ -219,6 +219,15 @@ export function deriveWeakestLink(result, plan) {
 
 export function splitCheckInsForForm(checkIns) {
   const sorted = [...checkIns].sort((a, b) => a.hour - b.hour);
+  const suggestedExtras = sorted.filter((check) => check.addedBySuggestion);
+  const core = sorted.filter((check) => !check.addedBySuggestion);
+  if (suggestedExtras.length > 0 && core.length >= 2) {
+    return {
+      morning: core[0],
+      evening: core[core.length - 1],
+      extras: [...suggestedExtras, ...core.slice(1, -1)].sort((a, b) => a.hour - b.hour),
+    };
+  }
   if (sorted.length <= 2) {
     return { morning: sorted[0] || null, evening: sorted[1] || null, extras: [] };
   }
@@ -261,7 +270,7 @@ export function applyWeakestLinkChange(plan, change) {
     const index = next.checkIns.findIndex((check) => check.channel === "text");
     if (index >= 0) next.checkIns[index] = { ...next.checkIns[index], channel: "call" };
   } else if (change.type === "add-call") {
-    next.checkIns = [...next.checkIns, { hour: change.hour, channel: "call" }].sort((a, b) => a.hour - b.hour);
+    next.checkIns = [...next.checkIns, { hour: change.hour, channel: "call", addedBySuggestion: true }].sort((a, b) => a.hour - b.hour);
   } else if (change.type === "extend") {
     next.continueUntilDay += change.days;
   }
