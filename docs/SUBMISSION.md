@@ -16,7 +16,7 @@ This is a draft pack, not a submitted entry. Bracketed `[RIYANSH: ...]` placehol
 | Thumbnail showing street/Day Five moment | **PASS** | `docs/screenshots/12-devpost-thumbnail.jpg`, 1280×720. |
 | Video recorded with captions | **FAIL — owner action pending** | Script below is ready. Record, caption, and check the first 10 seconds show the app. |
 | Devpost placeholders replaced | **FAIL — owner action pending** | Bracketed placeholders are intentionally preserved below for Riyansh. |
-| Final integrated PR link inserted in `docs/BRIEFS-LOG.md` | **FAIL — owner/Devin action pending at time of writing** | Insert the PR URL after the branch is pushed and the PR is opened. |
+| Final integrated PR link inserted in `docs/BRIEFS-LOG.md` | **PASS** | <https://github.com/Riyu-D1/cold-snap-helper/pull/1> |
 
 ## Devpost description final draft
 

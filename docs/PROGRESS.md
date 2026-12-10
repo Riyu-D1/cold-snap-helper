@@ -226,3 +226,72 @@ Deploy preparation evidence:
 ## Resume instructions
 
 Read `README.md`, `docs/DECISION.md`, `docs/IDEA.md`, `docs/DEVIN-BRIEFS.md`, then this file. Continue with the first pending/incomplete chunk in the tracker. Use `PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH"` before Node commands.
+
+Chunk 7, 10 Dec 2026:
+
+```text
+node --test tests-js/
+# tests 43
+# pass 43
+# fail 0
+
+node tools/ui-smoke.mjs
+status PASS
+viewport 360px wide
+horizontalScroll 360px scrollWidth vs 360px clientWidth
+loadToStreetMs 126
+judgePathMs 1541 browser-driven, no console errors
+externalResources []
+offlineJourney printPages 1
+replay timelineDays 21, printRows 21, hasWeakestLink true, improvementShown true
+offlineReload controlled true, moduleHidden true, reducedMotion true, largeTextPressed true
+
+node tools/check-claims.mjs
+Result: PASS — all checked quoted simulation/replay numbers match fresh runs.
+
+node tools/failure-drills.mjs
+Overall: PASS — 12/12 drills passed.
+```
+
+Feature freeze and parameter freeze:
+- Feature freeze is now in force for the hackathon submission. No new app features are being added.
+- `PARAMS_VERSION` remains `2026-12-10-params-v1`; no simulation parameter values were retuned after replay numbers were recorded.
+- `docs/REPLAY.md` carries the parameter-freeze log and the exact fresh-run numbers quoted by the UI and claims audit.
+
+Submission-pack work completed:
+- `LICENSE` added: MIT licence, copyright 2026 Riyansh Diwan.
+- `docs/BRIEFS-LOG.md` added: chunk-by-chunk implementation index, commit hashes, final integrated PR link, and `[RIYANSH: ...]` review placeholders.
+- `docs/SUBMISSION.md` added: honest checklist, Devpost draft, verified accomplishments, deployment instructions, known limits, and a four-minute video script. The app is on screen in the first 10 seconds. Placeholders remain deliberately marked `[RIYANSH: ...]` because only Riyansh can truthfully fill them.
+- `docs/SCREENSHOTS.md` indexes 11 evidence screenshots plus `docs/screenshots/12-devpost-thumbnail.jpg`; all are captioned and stored locally in the repo.
+- `tests-js/submission.test.mjs` checks the placeholders, disclosure, first-10-seconds video requirement, licence/thumbnail/screenshot/briefs-log existence, and that owner-pending checklist rows are not falsely marked complete.
+
+Final integrated pull request:
+- <https://github.com/Riyu-D1/cold-snap-helper/pull/1>
+
+Final definition-of-done status:
+- All 7 chunks complete: PASS.
+- Exact test command `node --test tests-js/`: 43/43 pass.
+- Offline phone-sized judging journey: PASS in automated browser smoke at 360px with no network on reload through the service worker.
+- Bundled street loads instantly, plan builder, 1,000 simulations, paired stop-at-thaw versus continue-to-Day-Five A/B, failure-mode ranking, and one-page fridge calendar: PASS in browser smoke and print-to-PDF measurement.
+- Optional live postcode mode: implemented with LIVE labels and graceful OFFLINE/SAMPLE-style fallbacks. Open-Meteo is fetched browser-direct and never proxied.
+- Static deploy-ready folder: PASS by configuration and documented verification, but no hosting deployment was performed because the brief forbids Devin from touching hosting accounts.
+- `docs/DEPLOY.md`: complete click-by-click Vercel runbook plus optional Render mirror.
+- Submission pack with AI/Devin disclosure and four-minute video script: drafted, with truthful placeholders for Riyansh.
+- README updated to describe the finished app accurately.
+
+Known limits and unverified items:
+- This is a planning stress test, not a prediction about any person or street.
+- No outcomes are or should be inferred beyond visit/logistics statuses; the app does not predict deaths, illness, injury, or individual risk.
+- December 2022 replay uses ERA5 reconstructed Open-Meteo archive data at a London reference point, not street-level observed weather or ground truth.
+- The weakest-link loop is intentionally transparent and shallow: it tests one explainable change and reruns the paired simulation. It does not discover optimal interventions or estimate real-world effect sizes.
+- Live UKHSA context depends on parsing a public page or optional `/api/ukhsa`; failure is expected to be labelled rather than hidden.
+- The warm-space data bundle is large and stale-prone; it is SAMPLE/offline-context support, not a live service directory.
+- Logged-out deployment, real mobile-device testing, Devpost submission, video recording, placeholder replacement, and final account-side checks are still owner actions. They are explicitly FAIL/pending in `docs/SUBMISSION.md` until Riyansh performs them.
+
+Exact next steps for Riyansh:
+1. Open the PR and review the diff/screenshots: <https://github.com/Riyu-D1/cold-snap-helper/pull/1>
+2. Merge or deploy the branch as-is using `docs/DEPLOY.md` (Vercel static, no build command).
+3. In a fresh logged-out browser, complete the judge path in under one minute and run the optional postcode checks listed in DEPLOY.md.
+4. Record the four-minute video using the script in `docs/SUBMISSION.md`; keep the app on screen in the first 10 seconds.
+5. Replace every `[RIYANSH: ...]` placeholder in SUBMISSION.md/Devpost text with first-person facts, including the honest AI/Devin/Muse disclosure.
+6. Submit on Devpost before Sunday 20 Dec 2026, 22:00 London.

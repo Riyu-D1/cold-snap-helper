@@ -1,6 +1,6 @@
 # Build briefs log
 
-This log indexes the implementation evidence behind the AI/tooling disclosure. The user explicitly instructed one autonomous end-to-end session and no waiting for review between chunks, so chunks 1–6 were committed sequentially on `devin/dayfive-full-build` rather than opened as six separate PRs. Final integrated PR: **[INSERT FINAL PR LINK AFTER CREATION]**.
+This log indexes the implementation evidence behind the AI/tooling disclosure. The user explicitly instructed one autonomous end-to-end session and no waiting for review between chunks, so chunks 1–6 were committed sequentially on `devin/dayfive-full-build` rather than opened as six separate PRs. Final integrated PR: <https://github.com/Riyu-D1/cold-snap-helper/pull/1>.
 
 ## Chunk index
 
