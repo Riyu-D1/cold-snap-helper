@@ -40,4 +40,5 @@ test("service worker caches only same-origin app-shell assets", () => {
   assert.match(sw, /dayfive-shell-2026-12-10-chunk6c/);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
   assert.doesNotMatch(sw, /open-meteo|postcodes\.io|ukhsa-dashboard/);
+  assert.match(sw, /url\.pathname\.startsWith\("\/api\/"\)/);
 });

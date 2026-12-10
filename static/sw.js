@@ -62,6 +62,7 @@ async function cacheFirstAsset(request) {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
   if (event.request.mode === "navigate" || event.request.destination === "document") {
     event.respondWith(networkFirstDocument(event.request));
     return;
