@@ -262,7 +262,10 @@ export function processEscalation({ episode, plan, seed, runIndex, firstFailureT
       failureCounts,
       checkedByDay,
     });
-    if (plan.stopAtThaw && episode.visitRequestedAt !== null && episode.visitRequestedAt > thawEndHour) return;
+    if (step.channel === "visit" && plan.stopAtThaw && episode.visitRequestedAt !== null && episode.visitRequestedAt > thawEndHour) {
+      episode.visitRequestedAt = null;
+      return;
+    }
     if (result.complete) return;
   }
 }
@@ -312,7 +315,7 @@ export function simulateContacts({ episodes, plan, seed, runIndex, thawDay, dayC
           failureCounts,
           checkedByDay,
         });
-        if (plan.stopAtThaw && episode.visitRequestedAt !== null && episode.visitRequestedAt > thawEndHour) {
+        if (step.channel === "visit" && plan.stopAtThaw && episode.visitRequestedAt !== null && episode.visitRequestedAt > thawEndHour) {
           episode.visitRequestedAt = null;
           chainActive = false;
           return;

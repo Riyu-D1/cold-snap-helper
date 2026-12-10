@@ -229,3 +229,35 @@ test("n) truncated weather does not relabel its final day as a Day Five outcome"
   assert.equal(result.highlighted.stillUnvisitedDayFiveCount, null);
   assert.ok(result.warnings.some((warning) => warning.includes("ends before the modelled Day Five")));
 });
+
+
+test("o) a reply before the thaw cutoff still queues its visit after midnight", () => {
+  const episode = {
+    household: { id: "h", optedIn: true, phoneReliability: 0, neighbourSupport: 0 },
+    onsetTime: 0,
+    contactedAt: null,
+    visitRequestedAt: null,
+    failureModes: [],
+    contactAttempts: 0,
+    escalationStarted: false,
+  };
+  simulateContacts({
+    episodes: new Map([["h", episode]]),
+    plan: {
+      checkIns: [{ hour: 22, channel: "text" }],
+      escalation: [
+        { channel: "call", delayHours: 1 },
+        { channel: "visit", delayHours: 3 },
+      ],
+      stopAtThaw: true,
+      continueUntilDay: 2,
+      visitCapacityPerDay: 1,
+    },
+    seed: "thaw4",
+    runIndex: 0,
+    thawDay: 0,
+    dayCount: 3,
+  });
+  assert.equal(episode.contactedAt, 23);
+  assert.equal(episode.visitRequestedAt, 24);
+});
