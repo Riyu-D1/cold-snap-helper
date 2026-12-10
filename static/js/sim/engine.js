@@ -447,7 +447,9 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
   const kernel = PARAMS.lagKernelWeights.value;
   const peakLagDay = kernel.indexOf(Math.max(...kernel));
   const markers = weatherDayMarkers(weather, PARAMS.thawMinTempC.value);
-  const dayFiveIndex = Math.min(dayCount - 1, markers.coldestDay + peakLagDay);
+  const requestedDayFiveIndex = markers.coldestDay + peakLagDay;
+  const dayFiveComplete = requestedDayFiveIndex < dayCount;
+  const dayFiveIndex = Math.min(dayCount - 1, requestedDayFiveIndex);
   if (!plan.stopAtThaw) {
     plan.continueUntilDay = dayFiveIndex;
   }
@@ -533,9 +535,11 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
       if (episode.household.highlighted) {
         highlightedNeedCount += 1;
         if (found) highlightedTimes.push(episode.visitedAt - episode.onsetTime);
-        const dayFiveEnd = (dayFiveIndex + 1) * 24 - 1e-6;
-        if (episode.onsetTime <= dayFiveEnd && (episode.visitedAt === null || episode.visitedAt > dayFiveEnd)) {
-          highlightedStillUnvisitedDayFive += 1;
+        if (dayFiveComplete) {
+          const dayFiveEnd = (dayFiveIndex + 1) * 24 - 1e-6;
+          if (episode.onsetTime <= dayFiveEnd && (episode.visitedAt === null || episode.visitedAt > dayFiveEnd)) {
+            highlightedStillUnvisitedDayFive += 1;
+          }
         }
       }
     }
@@ -566,6 +570,7 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
   const warnings = [...weather.warnings];
   if (capacityExceeded) warnings.push("Internal capacity check failed; inspect capacity audit before using results.");
   if (plan.visitCapacityPerDay === 0) warnings.push("Visit capacity is zero, so every confirmed need remains unvisited.");
+  if (!dayFiveComplete) warnings.push("The weather input ends before the modelled Day Five outcome day; Day Five comparison metrics are unavailable rather than relabelling the final available day.");
 
   return {
     runs,
@@ -581,10 +586,13 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
       thawDay: markers.thawDay,
       peakNeedDay,
       dayFiveIndex,
+      requestedDayFiveIndex,
+      dayFiveComplete,
       coldestDate: weather.daily[markers.coldestDay].date,
       thawDate: weather.daily[markers.thawDay].date,
       peakNeedDate: weather.daily[peakNeedDay].date,
-      dayFiveDate: weather.daily[dayFiveIndex].date,
+      dayFiveDate: dayFiveComplete ? weather.daily[dayFiveIndex].date : null,
+      evaluationEndDate: weather.daily[dayFiveIndex].date,
     },
     needEpisodes,
     needEpisodeRate: needEpisodes / (runs * street.households.length),
@@ -598,8 +606,10 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
       residentId: street.highlightedResidentId,
       needEpisodes: highlightedNeedCount,
       needProbability: highlightedNeedCount / runs,
-      stillUnvisitedDayFive: highlightedNeedCount > 0 ? highlightedStillUnvisitedDayFive / highlightedNeedCount : 0,
-      stillUnvisitedDayFiveCount: highlightedStillUnvisitedDayFive,
+      stillUnvisitedDayFive: dayFiveComplete
+        ? (highlightedNeedCount > 0 ? highlightedStillUnvisitedDayFive / highlightedNeedCount : 0)
+        : null,
+      stillUnvisitedDayFiveCount: dayFiveComplete ? highlightedStillUnvisitedDayFive : null,
       capacityBlockedCount: highlightedCapacityBlocked,
       medianTimeToFindHours: percentile(highlightedTimes, 0.5),
     },

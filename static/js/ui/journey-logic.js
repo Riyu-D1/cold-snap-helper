@@ -18,6 +18,7 @@ export const FAILURE_MODE_LABELS = Object.freeze({
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function formatPercent(value, digits = 1) {
+  if (!Number.isFinite(value)) return "not available";
   return `${(value * 100).toFixed(digits)}%`;
 }
 
@@ -68,8 +69,9 @@ export function stateSummary(states) {
 export function deriveAbDelta(stopResult, continueResult) {
   const stop = stopResult.highlighted.stillUnvisitedDayFive;
   const cont = continueResult.highlighted.stillUnvisitedDayFive;
-  const absolute = stop - cont;
-  const relative = stop > 0 ? absolute / stop : 0;
+  const available = Number.isFinite(stop) && Number.isFinite(cont);
+  const absolute = available ? stop - cont : null;
+  const relative = available && stop > 0 ? absolute / stop : null;
   const stopCount = stopResult.highlighted.stillUnvisitedDayFiveCount;
   const continueCount = continueResult.highlighted.stillUnvisitedDayFiveCount;
   const needCount = continueResult.highlighted.needEpisodes;
@@ -78,10 +80,13 @@ export function deriveAbDelta(stopResult, continueResult) {
     continue: cont,
     absolute,
     relative,
+    available,
     stopCount,
     continueCount,
     needCount,
-    plainEnglish: `Across ${needCount} simulated cold snaps where Mrs A needs a visit, continuing checks to Day Five leaves ${continueCount} still unvisited (${formatPercent(cont)}), compared with ${stopCount} (${formatPercent(stop)}) when checks stop at the thaw — an absolute reduction of ${formatPercent(absolute)}.`,
+    plainEnglish: available
+      ? `Across ${needCount} simulated cold snaps where Mrs A needs a visit, continuing checks to Day Five leaves ${continueCount} still unvisited (${formatPercent(cont)}), compared with ${stopCount} (${formatPercent(stop)}) when checks stop at the thaw — an absolute reduction of ${formatPercent(absolute)}.`
+      : "The weather input ends before the modelled Day Five outcome day, so the Day Five comparison is unavailable rather than relabelling the final available day.",
   };
 }
 
@@ -96,7 +101,8 @@ export function buildTimeline(result) {
     isColdest: day.day === result.markers.coldestDay,
     isThaw: day.day === result.markers.thawDay,
     isPeakNeed: day.day === result.markers.peakNeedDay,
-    isDayFive: day.day === result.markers.dayFiveIndex,
+    isDayFive: result.markers.dayFiveComplete !== false && day.day === result.markers.dayFiveIndex,
+    isEvaluationEnd: result.markers.dayFiveComplete === false && day.day === result.markers.dayFiveIndex,
   }));
 }
 
@@ -121,7 +127,8 @@ export function calendarPlanRows(result) {
     const markers = [];
     if (day.day === result.markers.coldestDay) markers.push("coldest day");
     if (day.day === result.markers.thawDay) markers.push("ice starts melting");
-    if (day.day === result.markers.dayFiveIndex) markers.push("Day Five check-again day");
+    if (result.markers.dayFiveComplete !== false && day.day === result.markers.dayFiveIndex) markers.push("Day Five check-again day");
+    if (result.markers.dayFiveComplete === false && day.day === result.markers.dayFiveIndex) markers.push("end of available weather");
     if (day.day === result.markers.peakNeedDay) markers.push("modelled peak-need day");
     return {
       day: day.day,
@@ -264,13 +271,16 @@ export function improvementDelta(before, after) {
   const stillAfter = after.highlighted.stillUnvisitedDayFive;
   const foundBefore = before.foundWithin24h;
   const foundAfter = after.foundWithin24h;
+  const stillAvailable = Number.isFinite(stillBefore) && Number.isFinite(stillAfter);
   return {
     stillBefore,
     stillAfter,
-    stillDelta: stillBefore - stillAfter,
+    stillDelta: stillAvailable ? stillBefore - stillAfter : null,
     foundBefore,
     foundAfter,
     foundDelta: foundAfter - foundBefore,
-    plainEnglish: `After the suggested change, Mrs A is still unvisited in ${formatPercent(stillAfter)} of need episodes, compared with ${formatPercent(stillBefore)} before. Found within 24 hours moves from ${formatPercent(foundBefore)} to ${formatPercent(foundAfter)}.`,
+    plainEnglish: stillAvailable
+      ? `After the suggested change, Mrs A is still unvisited in ${formatPercent(stillAfter)} of need episodes, compared with ${formatPercent(stillBefore)} before. Found within 24 hours moves from ${formatPercent(foundBefore)} to ${formatPercent(foundAfter)}.`
+      : `Day Five outcomes are unavailable because the weather input ends too soon. Found within 24 hours moves from ${formatPercent(foundBefore)} to ${formatPercent(foundAfter)}.`,
   };
 }

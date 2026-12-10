@@ -96,3 +96,17 @@ test("weakest-link extra morning calls preserve the real evening check when sync
   const merged = mergeVisibleCheckIns(split.morning, split.evening, split.extras);
   assert.deepEqual(merged.map((check) => check.hour), [7, 9, 18]);
 });
+
+
+test("truncated weather produces an unavailable A/B comparison rather than a false zero", () => {
+  const shortWeather = structuredClone(weather);
+  shortWeather.daily = shortWeather.daily.slice(0, 6);
+  shortWeather.hourly = shortWeather.hourly.slice(0, 6 * 24);
+  const shortStop = runMonteCarlo({ street, weather: shortWeather, plan, policy: { stopAtThaw: true }, runs: 20, seed });
+  const shortCont = runMonteCarlo({ street, weather: shortWeather, plan, policy: { stopAtThaw: false }, runs: 20, seed });
+  const delta = deriveAbDelta(shortStop, shortCont);
+  assert.equal(delta.available, false);
+  assert.equal(delta.absolute, null);
+  assert.match(delta.plainEnglish, /unavailable rather than relabelling/);
+  assert.equal(formatPercent(null), "not available");
+});

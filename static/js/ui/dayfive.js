@@ -185,22 +185,31 @@ function resultCell(value) {
 }
 
 function renderComparison(stop, cont) {
-  const rows = reliabilityRows(stop, cont).map(({ key, label, result }) => `
+  const rows = reliabilityRows(stop, cont).map(({ key, label, result }) => {
+    const dayFiveDetail = Number.isFinite(result.highlighted.stillUnvisitedDayFiveCount)
+      ? `${result.highlighted.stillUnvisitedDayFiveCount} of ${result.highlighted.needEpisodes} cold snaps where Mrs A needs a visit`
+      : "weather ends before the modelled Day Five outcome day";
+    return `
     <tr data-policy="${key}">
       <th scope="row">${escapeHtml(label)}</th>
       <td data-label="Found in 4h">${resultCell(formatPercent(result.foundWithin4h))}<br><span class="small-text">of need episodes</span></td>
       <td data-label="Found in 12h">${resultCell(formatPercent(result.foundWithin12h))}<br><span class="small-text">of need episodes</span></td>
       <td data-label="Found in 24h">${resultCell(formatPercent(result.foundWithin24h))}<br><span class="small-text">of need episodes</span></td>
-      <td data-label="Still unvisited on Day Five">${resultCell(formatPercent(result.highlighted.stillUnvisitedDayFive))}<br><span class="small-text">${result.highlighted.stillUnvisitedDayFiveCount} of ${result.highlighted.needEpisodes} cold snaps where Mrs A needs a visit</span></td>
+      <td data-label="Still unvisited on Day Five">${resultCell(formatPercent(result.highlighted.stillUnvisitedDayFive))}<br><span class="small-text">${escapeHtml(dayFiveDetail)}</span></td>
     </tr>
-  `).join("");
+  `;
+  }).join("");
   elements.abRows.innerHTML = rows;
 
   const delta = deriveAbDelta(stop, cont);
-  elements.deltaCard.innerHTML = `
+  elements.deltaCard.innerHTML = delta.available ? `
     <strong>${escapeHtml(formatPercent(delta.absolute))} fewer left unvisited</strong>
     <p>${escapeHtml(delta.plainEnglish)}</p>
     <p><span class="badge badge-modelled">MODELLED</span> Paired seeds: same weather, households, and failure streams. Only the checking policy changes.</p>
+  ` : `
+    <strong>Day Five comparison not available</strong>
+    <p>${escapeHtml(delta.plainEnglish)}</p>
+    <p><span class="badge badge-modelled">MODELLED</span> Paired seeds still use the same weather, households, and failure streams inside the available horizon.</p>
   `;
 }
 
@@ -209,6 +218,7 @@ function markerLabels(day) {
   if (day.isColdest) markers.push(["coldest", "coldest day"]);
   if (day.isThaw) markers.push(["thaw", "ice starts melting"]);
   if (day.isDayFive) markers.push(["dayfive", "Day Five"]);
+  if (day.isEvaluationEnd) markers.push(["dayfive", "end of weather"]);
   if (day.isPeakNeed) markers.push(["peak", "modelled peak need"]);
   return markers;
 }

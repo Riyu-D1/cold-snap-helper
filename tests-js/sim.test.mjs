@@ -214,3 +214,18 @@ test("m) escalation is interleaved with later scheduled check-ins in time order"
   assert.deepEqual(episode.failureModes, ["missedReply"]);
   assert.equal(result.failureCounts.unavailableNeighbour, 0);
 });
+
+
+test("n) truncated weather does not relabel its final day as a Day Five outcome", () => {
+  const shortWeather = structuredClone(weather);
+  shortWeather.daily = shortWeather.daily.slice(0, 6);
+  shortWeather.hourly = shortWeather.hourly.slice(0, 6 * 24);
+  const result = run({ stopAtThaw: false }, { weather: shortWeather });
+  assert.equal(result.markers.dayFiveComplete, false);
+  assert.equal(result.markers.dayFiveDate, null);
+  assert.equal(result.markers.requestedDayFiveIndex, 7);
+  assert.equal(result.markers.dayFiveIndex, 5);
+  assert.equal(result.highlighted.stillUnvisitedDayFive, null);
+  assert.equal(result.highlighted.stillUnvisitedDayFiveCount, null);
+  assert.ok(result.warnings.some((warning) => warning.includes("ends before the modelled Day Five")));
+});
