@@ -294,7 +294,7 @@ function simulateContacts({ episodes, plan, seed, runIndex, thawDay, dayCount })
   return { failureCounts, checkedByDay };
 }
 
-function allocateVisits({ episodes, plan, dayCount }) {
+export function allocateVisits({ episodes, plan, dayCount }) {
   const requests = [];
   for (const episode of episodes.values()) {
     if (episode.visitRequestedAt !== null) {
@@ -314,18 +314,20 @@ function allocateVisits({ episodes, plan, dayCount }) {
 
   const visitsByDay = Array(dayCount).fill(0);
   const capacityByDay = Array(dayCount).fill(0);
+  const nextAvailableByDay = Array(dayCount).fill(null);
   const unplaced = [];
   for (const request of requests) {
     let placed = false;
     const firstDay = Math.max(0, Math.floor(request.requestTime / 24));
     for (let day = firstDay; day < dayCount; day += 1) {
       if (visitsByDay[day] >= plan.visitCapacityPerDay) continue;
-      const slot = visitsByDay[day];
-      const slotTime = day * 24 + PARAMS.visitStartHour.value + slot * PARAMS.visitDurationHours.value;
-      const visitTime = Math.max(request.requestTime, slotTime);
+      const dayStart = day * 24 + PARAMS.visitStartHour.value;
+      const availableAt = nextAvailableByDay[day] ?? dayStart;
+      const visitTime = Math.max(request.requestTime, availableAt);
       if (visitTime >= (day + 1) * 24) continue;
       visitsByDay[day] += 1;
       capacityByDay[day] += 1;
+      nextAvailableByDay[day] = visitTime + PARAMS.visitDurationHours.value;
       request.episode.visitedAt = visitTime;
       request.episode.visitDay = day;
       placed = true;

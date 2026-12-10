@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PARAMS } from "../static/js/sim/params.js";
 import { generateStreet } from "../static/js/sim/street.js";
 import { bundledSampleWeather, mildWeather, validateWeather } from "../static/js/sim/weather-scenarios.js";
-import { defaultPlan, runMonteCarlo } from "../static/js/sim/engine.js";
+import { allocateVisits, defaultPlan, runMonteCarlo } from "../static/js/sim/engine.js";
 
 const seed = "dayfive-test";
 const street = generateStreet({ seed: `${seed}:street` });
@@ -124,4 +124,25 @@ test("j) highlighted resident is present, exactly once, and tracked separately",
   assert.equal(result.highlighted.residentId, highlighted[0].id);
   assert.ok(result.highlighted.needEpisodes > 0);
   assert.ok(result.representative.householdStates.some((row) => row.householdId === highlighted[0].id && row.highlighted));
+});
+
+
+test("k) routine visits cannot overlap when requests arrive after nominal slots", () => {
+  const makeEpisode = (id, requestTime) => ({
+    household: { id },
+    visitRequestedAt: requestTime,
+    onsetTime: requestTime - 1,
+    visitedAt: null,
+    visitDay: null,
+  });
+  const first = makeEpisode("a", 10.4);
+  const second = makeEpisode("b", 10.5);
+  allocateVisits({
+    episodes: new Map([["a", first], ["b", second]]),
+    plan: { visitCapacityPerDay: 2 },
+    dayCount: 2,
+  });
+  assert.equal(first.visitedAt, 10.4);
+  assert.equal(second.visitedAt, 10.4 + PARAMS.visitDurationHours.value);
+  assert.ok(second.visitedAt >= first.visitedAt + PARAMS.visitDurationHours.value);
 });
