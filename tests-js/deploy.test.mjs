@@ -6,6 +6,7 @@ test("Vercel static routes and service-worker cache headers are configured", () 
   const config = JSON.parse(readFileSync("vercel.json", "utf8"));
   const rewrites = new Map(config.rewrites.map((rewrite) => [rewrite.source, rewrite.destination]));
   assert.equal(rewrites.get("/"), "/static/index.html");
+  assert.equal(rewrites.get("/index.html"), "/static/index.html");
   assert.equal(rewrites.get("/styles.css"), "/static/styles.css");
   assert.equal(rewrites.get("/sw.js"), "/static/sw.js");
   assert.equal(rewrites.get("/js/:path*"), "/static/js/:path*");
