@@ -217,6 +217,7 @@ function markerLabels(day) {
   const markers = [];
   if (day.isColdest) markers.push(["coldest", "coldest day"]);
   if (day.isThaw) markers.push(["thaw", "ice starts melting"]);
+  if (day.isNoThawEnd) markers.push(["thaw", "no thaw shown"]);
   if (day.isDayFive) markers.push(["dayfive", "Day Five"]);
   if (day.isEvaluationEnd) markers.push(["dayfive", "end of weather"]);
   if (day.isPeakNeed) markers.push(["peak", "modelled peak need"]);
@@ -371,7 +372,9 @@ function renderCalendar(result, plan) {
       : "SAMPLE bundled fictional weather";
   const channelLabels = { text: "text", call: "call", knock: "ask the nominated neighbour to knock", visit: "arrange a visit" };
   const thawCutoffNote = plan.stopAtThaw
-    ? [`<li>You chose to stop new escalation after the thaw day (${escapeHtml(formatIsoDate(result.markers.thawDate))}). Use these steps only when they fall before the end of that day; a reply before the cutoff still arranges the visit.</li>`]
+    ? [result.markers.thawObserved === false
+      ? `<li>For routine check-in escalation only — never for 999, NHS 111, or 105 — no thaw is shown in the available weather. The planner uses the end of the available weather (${escapeHtml(formatIsoDate(result.markers.thawDate))}) as the cutoff, but that is not an observed thaw.</li>`
+      : `<li>For routine check-in escalation only — never for 999, NHS 111, or 105 — you chose to stop new escalation after the thaw day (${escapeHtml(formatIsoDate(result.markers.thawDate))}). Use the plan steps below only when they fall before the end of that day; a reply before the cutoff still arranges the visit.</li>`]
     : [];
   elements.printEscalationSteps.innerHTML = [
     ...thawCutoffNote,

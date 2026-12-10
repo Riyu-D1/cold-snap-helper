@@ -261,3 +261,15 @@ test("o) a reply before the thaw cutoff still queues its visit after midnight", 
   assert.equal(episode.contactedAt, 23);
   assert.equal(episode.visitRequestedAt, 24);
 });
+
+
+test("p) weather with no thaw is marked as unobserved rather than a real thaw", () => {
+  const frozen = structuredClone(weather);
+  for (const day of frozen.daily) {
+    day.tempMinC = -4;
+    day.tempMaxC = 0;
+  }
+  const result = run({ stopAtThaw: true }, { weather: frozen });
+  assert.equal(result.markers.thawObserved, false);
+  assert.equal(result.markers.thawDay, frozen.daily.length - 1);
+});

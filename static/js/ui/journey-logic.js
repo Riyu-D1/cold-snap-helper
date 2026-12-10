@@ -99,7 +99,8 @@ export function buildTimeline(result) {
     unvisited: day.unvisited,
     visited: day.visited,
     isColdest: day.day === result.markers.coldestDay,
-    isThaw: day.day === result.markers.thawDay,
+    isThaw: result.markers.thawObserved !== false && day.day === result.markers.thawDay,
+    isNoThawEnd: result.markers.thawObserved === false && day.day === result.markers.thawDay,
     isPeakNeed: day.day === result.markers.peakNeedDay,
     isDayFive: result.markers.dayFiveComplete !== false && day.day === result.markers.dayFiveIndex,
     isEvaluationEnd: result.markers.dayFiveComplete === false && day.day === result.markers.dayFiveIndex,
@@ -126,7 +127,8 @@ export function calendarPlanRows(result) {
   return result.daily.map((day) => {
     const markers = [];
     if (day.day === result.markers.coldestDay) markers.push("coldest day");
-    if (day.day === result.markers.thawDay) markers.push("ice starts melting");
+    if (result.markers.thawObserved !== false && day.day === result.markers.thawDay) markers.push("ice starts melting");
+    if (result.markers.thawObserved === false && day.day === result.markers.thawDay) markers.push("end of available weather — no thaw shown");
     if (result.markers.dayFiveComplete !== false && day.day === result.markers.dayFiveIndex) markers.push("Day Five check-again day");
     if (result.markers.dayFiveComplete === false && day.day === result.markers.dayFiveIndex) markers.push("end of available weather");
     if (day.day === result.markers.peakNeedDay) markers.push("modelled peak-need day");

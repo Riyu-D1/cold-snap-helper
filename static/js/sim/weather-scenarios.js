@@ -153,11 +153,13 @@ export function weatherDayMarkers(weather, thawMinTempC) {
     if (daily[index].tempMinC < daily[coldestDay].tempMinC) coldestDay = index;
   }
   let thawDay = daily.length - 1;
+  let thawObserved = false;
   for (let index = coldestDay + 1; index < daily.length; index += 1) {
     if (daily[index].tempMinC >= thawMinTempC) {
       thawDay = index;
+      thawObserved = true;
       break;
     }
   }
-  return { coldestDay, thawDay };
+  return { coldestDay, thawDay, thawObserved };
 }

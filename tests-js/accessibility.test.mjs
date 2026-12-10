@@ -47,5 +47,7 @@ test("service worker caches only same-origin app-shell assets", () => {
 test("print rendering includes a thaw cutoff honesty note hook", () => {
   const source = readFileSync(new URL("../static/js/ui/dayfive.js", import.meta.url), "utf8");
   assert.match(source, /stop new escalation after the thaw day/);
+  assert.match(source, /never for 999, NHS 111, or 105/);
+  assert.match(source, /not an observed thaw/);
   assert.match(source, /reply before the cutoff still arranges the visit/);
 });

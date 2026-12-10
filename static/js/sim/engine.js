@@ -587,6 +587,7 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
     markers: {
       coldestDay: markers.coldestDay,
       thawDay: markers.thawDay,
+      thawObserved: markers.thawObserved,
       peakNeedDay,
       dayFiveIndex,
       requestedDayFiveIndex,
