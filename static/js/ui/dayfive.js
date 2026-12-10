@@ -401,7 +401,7 @@ function renderCalendar(result, plan) {
     : [];
   elements.printEscalationSteps.innerHTML = [
     ...thawCutoffNote,
-    ...plan.escalation.map((step) => `<li>If there is still no reply ${escapeHtml(String(step.delayHours))} hours after the missed check-in, ${escapeHtml(channelLabels[step.channel] || step.channel)}.</li>`),
+    ...plan.escalation.map((step) => `<li>${plan.stopAtThaw ? "If it is still before the cutoff and" : "If"} there is still no reply ${escapeHtml(String(step.delayHours))} hours after the missed check-in, ${escapeHtml(channelLabels[step.channel] || step.channel)}.</li>`),
     "<li>For medical advice that is not an emergency, call NHS 111.</li>",
     "<li>In an emergency, call 999.</li>",
     "<li>For a power cut, call 105.</li>",

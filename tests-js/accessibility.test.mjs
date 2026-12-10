@@ -49,6 +49,7 @@ test("print rendering includes a thaw cutoff honesty note hook", () => {
   assert.match(source, /stop new escalation after the thaw day/);
   assert.match(source, /never for 999, NHS 111, or 105/);
   assert.match(source, /not an observed thaw/);
+  assert.match(source, /If it is still before the cutoff and/);
   assert.match(source, /reply before the cutoff still arranges the visit/);
 });
 
