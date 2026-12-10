@@ -24,7 +24,7 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 | 3 live context | Complete | `node --test tests-js/`: 25/25 pass; `node tools/ui-smoke.mjs`: PASS offline at 360px; browser matrix manually verified EN4 8TN live, IV2 3BW Scotland coverage label, CF10 1AA Wales coverage label, invalid postcode plain-English state, one-click return to SAMPLE; UKHSA parser real-page check returned ok with 9 regions refreshed 2026-12-09T11:59:11Z |
 | 4 replay + honesty panel | Complete | 30/30 tests; offline replay smoke PASS |
 | 5 design/accessibility | Complete | 35/35 tests; normal+throttled smoke PASS |
-| 6 hardening/deploy prep | Pending | — |
+| 6 hardening/deploy prep | Complete | 39/39 tests; claims/drills/smoke PASS |
 | 7 deploy prep/submission docs | Pending | — |
 
 ## Test log
@@ -147,7 +147,7 @@ offline service-worker reload PASS
 ```
 
 Payload report, uncompressed local files:
-- Initial core app shell: 109,909 bytes (HTML, CSS, core UI/renderer/simulation modules).
+- Initial core app shell: 110,145 bytes (HTML, CSS, core UI/renderer/simulation modules).
 - December 2022 replay data: 52,421 bytes, dynamically imported only for replay.
 - Live weather/panel modules: 14,132 bytes, dynamically imported only for live postcode mode.
 - Warm-space bundle: 1,739,314 bytes, lazy-loaded only for live postcode mode.
@@ -155,6 +155,42 @@ Payload report, uncompressed local files:
 
 Screenshot evidence:
 - 11 captioned Devpost gallery screenshots captured in docs/screenshots/ and indexed in docs/SCREENSHOTS.md.
+
+
+Chunk 6, 10 Dec 2026:
+
+```text
+node --test tests-js/
+# tests 39
+# pass 39
+# fail 0
+
+node tools/ui-smoke.mjs
+status PASS
+loadToStreetMs 125
+judgePathMs 1542 browser-driven, no console errors
+printPages 1
+offline service-worker reload PASS
+keyboard/reduced-motion/large-text checks PASS
+
+node tools/check-claims.mjs
+Result: PASS — all checked quoted simulation/replay numbers match fresh runs.
+
+node tools/failure-drills.mjs
+Overall: PASS — 12/12 drills passed.
+
+Determinism audit:
+grep -RInE 'Math\.random|Date\.now|new Date' static/js/sim
+no forbidden clock/random APIs in static/js/sim
+```
+
+Deploy preparation evidence:
+- `vercel.json` added for `/`, `/styles.css`, `/sw.js`, and `/js/*` rewrites into `static/`; `/static/*` remains directly served; service worker responses are no-cache.
+- `render.yaml` added as an optional static mirror using `runtime: static` and `staticPublishPath: static`.
+- `static/js/config.js` added for configurable `DAYFIVE_API_BASE`; default empty means same-origin `/api/ukhsa`.
+- `docs/DEPLOY.md` contains click-by-click Vercel deployment, logged-out and phone verification, optional live checks, Render mirror, rollback, and pre-judging routine.
+- README refreshed to describe the finished app and honest Devin/Muse/Riyansh division of work.
+- No deployment was performed and no hosting account was touched.
 
 ## Decisions made
 
@@ -171,6 +207,9 @@ Screenshot evidence:
 - Replay archive and live-control modules are dynamically imported so the judging path stays small; bundled data remains offline-available through the service worker after first load.
 - The mobile delta card is sticky at the top rather than bottom because the first bottom-sticky implementation overlapped the results table in screenshots.
 - Print CSS was compacted after actual Chrome print-to-PDF output measured 2 A4 pages; it now measures 1 page in the automated smoke test.
+- A failure drill exposed raw postcode network errors. `lookupPostcode` now wraps network failure in the same plain-English postcode-service fallback as HTTP failure; the drill then passed.
+- Render Blueprint syntax uses `runtime: static` rather than deprecated `env: static`, checked against Render documentation.
+- EA flood warnings are explicitly absent from failure drills as a product dependency because that optional panel was cut in chunk 3; the drill records this rather than pretending coverage exists.
 - Warm-space source GeoJSON contained invalid NaN coordinate tokens. The bundling script skips affected records and records a source warning; 9,541 usable records remain in a 1.66 MB pruned bundle.
 
 ## Data/source issues and fallbacks

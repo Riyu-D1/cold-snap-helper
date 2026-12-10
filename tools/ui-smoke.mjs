@@ -162,6 +162,7 @@ async function main() {
       return true;
     })()`);
 
+    const judgePathMs = performance.now() - navigationStarted;
     const printPdf = await client.send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
     const pdfText = Buffer.from(printPdf.data, "base64").toString("latin1");
     const printPages = (pdfText.match(/\/Type\s*\/Page(?!s)/g) || []).length;
@@ -243,6 +244,7 @@ async function main() {
       viewport: `${before.width}px wide`,
       horizontalScroll: `${after.scrollWidth}px scrollWidth vs ${after.width}px clientWidth`,
       loadToStreetMs: Math.round(streetVisibleMs),
+      judgePathMs: Math.round(judgePathMs),
       navigationLoadEventMs: Math.round(before.loadMs),
       externalResources: external,
       offlineJourney: {

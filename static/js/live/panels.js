@@ -135,7 +135,7 @@ export function ukhsaPanelState(place, ukhsaResponse) {
   };
 }
 
-export async function loadBundledWarmSpaces() {
-  const module = await import("../data/warm-spaces.js");
+export async function loadBundledWarmSpaces({ importer = () => import("../data/warm-spaces.js") } = {}) {
+  const module = await importer();
   return module.WARM_SPACES;
 }

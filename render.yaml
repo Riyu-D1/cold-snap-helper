@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: dayfive-street-that-freezes
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: static

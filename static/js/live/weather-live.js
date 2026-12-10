@@ -48,7 +48,15 @@ export async function lookupPostcode(postcode, { fetcher = fetch } = {}) {
     error.code = "invalid_postcode";
     throw error;
   }
-  const response = await fetcher(`https://api.postcodes.io/postcodes/${encodeURIComponent(normalised.replace(/\s/g, ""))}`);
+  let response;
+  try {
+    response = await fetcher(`https://api.postcodes.io/postcodes/${encodeURIComponent(normalised.replace(/\s/g, ""))}`);
+  } catch (networkError) {
+    const error = new Error("The postcode service is unavailable right now. The bundled street still works.");
+    error.code = "postcode_service_unavailable";
+    error.cause = networkError;
+    throw error;
+  }
   if (!response.ok) {
     const error = new Error(response.status === 404 ? "That postcode was not found. Check it, or return to the bundled street." : "The postcode service is unavailable right now. The bundled street still works.");
     error.code = response.status === 404 ? "postcode_not_found" : "postcode_service_unavailable";
