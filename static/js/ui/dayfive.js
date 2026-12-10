@@ -370,7 +370,11 @@ function renderCalendar(result, plan) {
       ? "OFFICIAL ERA5 December 2022 archive weather, bundled for replay"
       : "SAMPLE bundled fictional weather";
   const channelLabels = { text: "text", call: "call", knock: "ask the nominated neighbour to knock", visit: "arrange a visit" };
+  const thawCutoffNote = plan.stopAtThaw
+    ? [`<li>You chose to stop new escalation after the thaw day (${escapeHtml(formatIsoDate(result.markers.thawDate))}). Use these steps only when they fall before the end of that day; a reply before the cutoff still arranges the visit.</li>`]
+    : [];
   elements.printEscalationSteps.innerHTML = [
+    ...thawCutoffNote,
     ...plan.escalation.map((step) => `<li>If there is still no reply ${escapeHtml(String(step.delayHours))} hours after the missed check-in, ${escapeHtml(channelLabels[step.channel] || step.channel)}.</li>`),
     "<li>For medical advice that is not an emergency, call NHS 111.</li>",
     "<li>In an emergency, call 999.</li>",
