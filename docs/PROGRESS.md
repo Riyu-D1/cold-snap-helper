@@ -147,7 +147,7 @@ offline service-worker reload PASS
 ```
 
 Payload report, uncompressed local files:
-- Initial core app shell: 119,121 bytes (HTML, CSS, core UI/renderer/simulation modules).
+- Initial core app shell: 119,622 bytes (HTML, CSS, core UI/renderer/simulation modules).
 - December 2022 replay data: 52,421 bytes, dynamically imported only for replay.
 - Live weather/panel modules: 14,132 bytes, dynamically imported only for live postcode mode.
 - Warm-space bundle: 1,739,314 bytes, lazy-loaded only for live postcode mode.
@@ -239,8 +239,8 @@ node tools/ui-smoke.mjs
 status PASS
 viewport 360px wide
 horizontalScroll 360px scrollWidth vs 360px clientWidth
-loadToStreetMs 128
-judgePathMs 1594 browser-driven, no console errors
+loadToStreetMs 130
+judgePathMs 1600 browser-driven, no console errors
 externalResources []
 offlineJourney printPages 1
 replay timelineDays 21, printRows 21, hasWeakestLink true, improvementShown true
@@ -269,8 +269,8 @@ Final integrated pull request:
 - <https://github.com/Riyu-D1/cold-snap-helper/pull/1>
 
 Post-review correctness update, 10 Dec 2026:
-- Devin Review found 8 concrete defects in the first integrated PR. All 8 were fixed in separate commits and triaged as resolved on the PR: Vercel `/index.html` precache routing, routine-visit overlap, escalation delay semantics, escalation/scheduled-check ordering, printed-calendar contradiction, service-worker caching of `/api/`, weakest-link form syncing, and truncated Day Five horizons. A second review round then found and fixed the thaw-cutoff visit loss; the printed ladder now also explains that cutoff explicitly. A follow-up review round fixed missing-thaw provenance, and weakest-link extra check-ins are now visible editable controls rather than hidden state.
-- Full tests after those fixes, the second-round thaw-cutoff fix, and the missing-thaw labelling fix: `node --test tests-js/` 55/55 pass.
+- Devin Review found 8 concrete defects in the first integrated PR. All 8 were fixed in separate commits and triaged as resolved on the PR: Vercel `/index.html` precache routing, routine-visit overlap, escalation delay semantics, escalation/scheduled-check ordering, printed-calendar contradiction, service-worker caching of `/api/`, weakest-link form syncing, and truncated Day Five horizons. A second review round then found and fixed the thaw-cutoff visit loss; the printed ladder now also explains that cutoff explicitly. A follow-up review round fixed missing-thaw provenance, and weakest-link extra check-ins are now visible editable controls rather than hidden state, with the suggested added check itself removable.
+- Full tests after those fixes, the second-round thaw-cutoff fix, and the missing-thaw labelling fix: `node --test tests-js/` 56/56 pass.
 - The December 2022 replay numbers changed slightly because the engine now models visit capacity and escalation timing correctly. Current fresh-run numbers are 148/756 (19.6%) stop versus 51/756 (6.7%) continue; `docs/REPLAY.md` and `docs/CLAIMS.md` are the authoritative current claims.
 
 Final definition-of-done status:
