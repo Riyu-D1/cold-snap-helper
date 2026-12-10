@@ -4,10 +4,10 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 
 ## Current state
 
-- Current chunk: 1 — Monte Carlo plan engine.
+- Current chunk: 2 — street UI, plan builder, A/B and printable calendar.
 - Branch: `devin/dayfive-full-build`.
-- App status: documentation only; no application code yet.
-- Next action: implement chunk 1 exactly from `docs/DEVIN-BRIEFS.md`.
+- App status: deterministic simulation engine complete and tested; no UI yet.
+- Next action: implement chunk 2 exactly from `docs/DEVIN-BRIEFS.md`.
 
 ## Process decisions
 
@@ -19,7 +19,7 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 
 | Chunk | Status | Evidence |
 |---|---|---|
-| 1 engine | In progress | Not yet run |
+| 1 engine | Complete | `node --test tests-js/`: 10/10 pass; `node tools/sim-summary.mjs --runs 1000`: coldest day 2 (2026-12-16), thaw day 4 (2026-12-18), peak-need day 8 (2026-12-22), Day Five marker day 7; stop-at-thaw highlighted still-unvisited 40.4%, continue-to-Day-Five 6.7%; runtime 169.1 ms for both policies |
 | 2 street UI/offline core | Pending | — |
 | 3 live context | Pending | — |
 | 4 replay + honesty panel | Pending | — |
@@ -29,11 +29,30 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 
 ## Test log
 
-No tests run yet.
+Chunk 1, 10 Dec 2026:
+
+```text
+node --test tests-js/
+# tests 10
+# pass 10
+# fail 0
+
+node tools/sim-summary.mjs --runs 1000
+Coldest day: day 2 (2026-12-16)
+Thaw day: day 4 (2026-12-18)
+Modelled peak-need day: day 8 (2026-12-22)
+Day Five marker: day 7 (2026-12-21)
+Stop at thaw highlighted still unvisited on Day Five: 40.4% of need episodes
+Continue to Day Five highlighted still unvisited on Day Five: 6.7% of need episodes
+Paired A/B absolute reduction: 33.7%
+Runtime for both policies: 169.1 ms
+```
 
 ## Decisions made
 
-- None beyond the process decision above yet.
+- Node 24/22 do not treat a bare directory argument as a test entry in this repo layout. Added `tests-js/index.js` importing the test modules so the brief's exact command `node --test tests-js/` runs successfully.
+- Installed Node 22.24.0 through the pre-existing nvm installation because the VM default PATH had no node binary. This is environment tooling, not a project dependency.
+- `rngStream.next()` now uses an explicit sequence counter; the first implementation accidentally reused sequence key 0. This changed generated street traits and simulation counts before any UI depended on them.
 
 ## Data/source issues and fallbacks
 
