@@ -14,4 +14,6 @@ Captured with `node tools/capture-screenshots.mjs` at a 390×844 phone-sized vie
 10. `docs/screenshots/10-live-postcode-context.jpg` — optional live postcode weather and local context are additive, labelled, and never required for the offline core.
 11. `docs/screenshots/11-print-fridge-calendar.jpg` — captured at A4-like proportions: the output is a practical one-page fridge calendar with blank names, check days, escalation ladder, and provenance.
 
+12. `docs/screenshots/12-devpost-thumbnail.jpg` — 1280×720 thumbnail candidate combining the street, Day Five title, and the paired A/B result.
+
 The screenshots are evidence of states, not substitutes for the tests. Test evidence is in `docs/PROGRESS.md`.
