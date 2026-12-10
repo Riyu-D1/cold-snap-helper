@@ -224,35 +224,50 @@ function recordFailure(episode, failureCounts, failureMode) {
   failureCounts[failureMode] += 1;
 }
 
+function processEscalationStep({ episode, step, time, seed, runIndex, firstFailureTime, failureCounts, checkedByDay }) {
+  if (step.channel === "visit") {
+    let visitTime = time;
+    const delayedDraw = stableValue(seed, "delayed escalation", `${runIndex}:${episode.household.id}:${firstFailureTime.toFixed(3)}`);
+    if (delayedDraw < PARAMS.delayedEscalationProbability.value) {
+      recordFailure(episode, failureCounts, "delayedEscalation");
+      visitTime += PARAMS.delayedEscalationExtraHours.value;
+    }
+    episode.visitRequestedAt = visitTime;
+    return { complete: true, time: visitTime };
+  }
+  const outcome = contactOutcome(seed, runIndex, episode.household, time, step.channel, "escalation");
+  episode.contactAttempts += 1;
+  const day = Math.floor(time / 24);
+  if (outcome.success) {
+    if (episode.contactedAt === null) episode.contactedAt = time;
+    episode.visitRequestedAt = time + PARAMS.arrangeVisitDelayHours.value;
+    if (checkedByDay[day] !== undefined) checkedByDay[day] += 1;
+    return { complete: true, time };
+  }
+  recordFailure(episode, failureCounts, outcome.failureMode);
+  return { complete: false, time };
+}
+
 export function processEscalation({ episode, plan, seed, runIndex, firstFailureTime, thawEndHour, failureCounts, checkedByDay }) {
-  let cursor = firstFailureTime;
   for (const step of plan.escalation) {
-    cursor = firstFailureTime + step.delayHours;
-    if (plan.stopAtThaw && cursor > thawEndHour) return;
-    const day = Math.floor(cursor / 24);
-    if (step.channel === "visit") {
-      const delayedDraw = stableValue(seed, "delayed escalation", `${runIndex}:${episode.household.id}:${firstFailureTime.toFixed(3)}`);
-      if (delayedDraw < PARAMS.delayedEscalationProbability.value) {
-        recordFailure(episode, failureCounts, "delayedEscalation");
-        cursor += PARAMS.delayedEscalationExtraHours.value;
-      }
-      if (plan.stopAtThaw && cursor > thawEndHour) return;
-      episode.visitRequestedAt = cursor;
-      return;
-    }
-    const outcome = contactOutcome(seed, runIndex, episode.household, cursor, step.channel, "escalation");
-    episode.contactAttempts += 1;
-    if (outcome.success) {
-      if (episode.contactedAt === null) episode.contactedAt = cursor;
-      episode.visitRequestedAt = cursor + PARAMS.arrangeVisitDelayHours.value;
-      if (checkedByDay[day] !== undefined) checkedByDay[day] += 1;
-      return;
-    }
-    recordFailure(episode, failureCounts, outcome.failureMode);
+    const time = firstFailureTime + step.delayHours;
+    if (plan.stopAtThaw && time > thawEndHour) return;
+    const result = processEscalationStep({
+      episode,
+      step,
+      time,
+      seed,
+      runIndex,
+      firstFailureTime,
+      failureCounts,
+      checkedByDay,
+    });
+    if (plan.stopAtThaw && episode.visitRequestedAt !== null && episode.visitRequestedAt > thawEndHour) return;
+    if (result.complete) return;
   }
 }
 
-function simulateContacts({ episodes, plan, seed, runIndex, thawDay, dayCount }) {
+export function simulateContacts({ episodes, plan, seed, runIndex, thawDay, dayCount }) {
   const failureCounts = Object.fromEntries(FAILURE_MODES.map((mode) => [mode, 0]));
   const checkedByDay = Array(dayCount).fill(0);
   const thawEndHour = (thawDay + 1) * 24 - 1e-6;
@@ -260,36 +275,73 @@ function simulateContacts({ episodes, plan, seed, runIndex, thawDay, dayCount })
 
   for (const episode of episodes.values()) {
     if (!episode.household.optedIn) continue;
+    const scheduled = [];
     for (let day = 0; day <= lastCheckDay; day += 1) {
-      if (episode.visitRequestedAt !== null) break;
       for (const check of plan.checkIns) {
         const time = day * 24 + check.hour;
-        if (time < episode.onsetTime) continue;
-        if (episode.visitRequestedAt !== null) break;
-        const outcome = contactOutcome(seed, runIndex, episode.household, time, check.channel, "scheduled");
-        episode.contactAttempts += 1;
-        if (outcome.success) {
-          if (episode.contactedAt === null) episode.contactedAt = time;
-          episode.visitRequestedAt = time + PARAMS.arrangeVisitDelayHours.value;
-          checkedByDay[day] += 1;
-          break;
-        }
-        recordFailure(episode, failureCounts, outcome.failureMode);
-        if (!episode.escalationStarted) {
-          episode.escalationStarted = true;
-          processEscalation({
-            episode,
-            plan,
-            seed,
-            runIndex,
-            firstFailureTime: time,
-            thawEndHour,
-            failureCounts,
-            checkedByDay,
-          });
-        }
+        if (time >= episode.onsetTime) scheduled.push({ day, time, check });
       }
     }
+    scheduled.sort((a, b) => a.time - b.time);
+
+    let firstFailureTime = null;
+    let escalationIndex = 0;
+    let chainActive = false;
+
+    const nextEscalationTime = () => {
+      const step = plan.escalation[escalationIndex];
+      return step && firstFailureTime !== null ? firstFailureTime + step.delayHours : Number.POSITIVE_INFINITY;
+    };
+
+    const processDueEscalation = (beforeTime) => {
+      while (chainActive && episode.visitRequestedAt === null && escalationIndex < plan.escalation.length) {
+        const time = nextEscalationTime();
+        if (time >= beforeTime) return;
+        if (plan.stopAtThaw && time > thawEndHour) {
+          chainActive = false;
+          return;
+        }
+        const step = plan.escalation[escalationIndex];
+        const result = processEscalationStep({
+          episode,
+          step,
+          time,
+          seed,
+          runIndex,
+          firstFailureTime,
+          failureCounts,
+          checkedByDay,
+        });
+        if (plan.stopAtThaw && episode.visitRequestedAt !== null && episode.visitRequestedAt > thawEndHour) {
+          episode.visitRequestedAt = null;
+          chainActive = false;
+          return;
+        }
+        escalationIndex += 1;
+        if (result.complete || escalationIndex >= plan.escalation.length) chainActive = false;
+      }
+    };
+
+    for (const event of scheduled) {
+      processDueEscalation(event.time);
+      if (episode.visitRequestedAt !== null) break;
+      const outcome = contactOutcome(seed, runIndex, episode.household, event.time, event.check.channel, "scheduled");
+      episode.contactAttempts += 1;
+      if (outcome.success) {
+        if (episode.contactedAt === null) episode.contactedAt = event.time;
+        episode.visitRequestedAt = event.time + PARAMS.arrangeVisitDelayHours.value;
+        checkedByDay[event.day] += 1;
+        break;
+      }
+      recordFailure(episode, failureCounts, outcome.failureMode);
+      if (!episode.escalationStarted) {
+        episode.escalationStarted = true;
+        firstFailureTime = event.time;
+        escalationIndex = 0;
+        chainActive = plan.escalation.length > 0;
+      }
+    }
+    processDueEscalation(Number.POSITIVE_INFINITY);
   }
   return { failureCounts, checkedByDay };
 }

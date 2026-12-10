@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PARAMS } from "../static/js/sim/params.js";
 import { generateStreet } from "../static/js/sim/street.js";
 import { bundledSampleWeather, mildWeather, validateWeather } from "../static/js/sim/weather-scenarios.js";
-import { allocateVisits, defaultPlan, processEscalation, runMonteCarlo } from "../static/js/sim/engine.js";
+import { allocateVisits, defaultPlan, processEscalation, runMonteCarlo, simulateContacts } from "../static/js/sim/engine.js";
 
 const seed = "dayfive-test";
 const street = generateStreet({ seed: `${seed}:street` });
@@ -175,4 +175,42 @@ test("l) escalation delayHours are measured from the missed check-in", () => {
   });
   assert.equal(episode.contactAttempts, 2);
   assert.equal(episode.visitRequestedAt, 15);
+});
+
+
+test("m) escalation is interleaved with later scheduled check-ins in time order", () => {
+  const episode = {
+    household: { id: "h", optedIn: true, phoneReliability: 0, neighbourSupport: 0 },
+    onsetTime: 0,
+    contactedAt: null,
+    visitRequestedAt: null,
+    failureModes: [],
+    contactAttempts: 0,
+    escalationStarted: false,
+  };
+  const result = simulateContacts({
+    episodes: new Map([["h", episode]]),
+    plan: {
+      checkIns: [
+        { hour: 9, channel: "text" },
+        { hour: 10, channel: "call" },
+      ],
+      escalation: [
+        { channel: "knock", delayHours: 2 },
+        { channel: "visit", delayHours: 6 },
+      ],
+      stopAtThaw: false,
+      continueUntilDay: 2,
+      visitCapacityPerDay: 1,
+    },
+    seed: "inter9",
+    runIndex: 0,
+    thawDay: 2,
+    dayCount: 3,
+  });
+  assert.equal(episode.contactedAt, 10);
+  assert.equal(episode.visitRequestedAt, 11);
+  assert.equal(episode.contactAttempts, 2);
+  assert.deepEqual(episode.failureModes, ["missedReply"]);
+  assert.equal(result.failureCounts.unavailableNeighbour, 0);
 });
