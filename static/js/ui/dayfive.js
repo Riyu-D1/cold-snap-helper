@@ -2,9 +2,6 @@ import { runMonteCarlo, defaultPlan, HOUSEHOLD_STATES } from "../sim/engine.js";
 import { generateStreet } from "../sim/street.js";
 import { bundledSampleWeather } from "../sim/weather-scenarios.js";
 import { createStreetRenderer } from "../render/street-canvas.js";
-import { fetchLiveWeatherForPostcode, imdContext } from "../live/weather-live.js";
-import { fetchUkhsaPanel, loadBundledWarmSpaces, nearestWarmSpaces, ukhsaPanelState } from "../live/panels.js";
-import { DEC2022_ARCHIVE } from "../data/dec2022-archive.js";
 import { PARAMS } from "../sim/params.js";
 import {
   FAILURE_MODE_LABELS,
@@ -60,6 +57,8 @@ const elements = {
   replayPanel: document.querySelector("#replayPanel"),
   weakestLink: document.querySelector("#weakestLink"),
   paramCounts: document.querySelector("#paramCounts"),
+  textSizeToggle: document.querySelector("#textSizeToggle"),
+  stateLive: document.querySelector("#stateLive"),
 };
 
 const street = generateStreet({ seed: `${DEMO_SEED}:street` });
@@ -72,6 +71,10 @@ let activeWeather = sampleWeather;
 let activePlace = null;
 let currentFrameDay = 0;
 let playTimer = null;
+let replayArchive = null;
+let liveWeatherModule = null;
+let panelsModule = null;
+let lastStateAnnouncement = 0;
 
 function escapeHtml(value) {
   return String(value)
@@ -101,7 +104,13 @@ function renderStreetFrame(day) {
     day: currentFrameDay,
     label: `Day ${currentFrameDay} · ${dateLabel}`,
   });
-  elements.stateText.textContent = `Day ${currentFrameDay}: ${stateSummary(states)}.`;
+  const summary = `Day ${currentFrameDay}: ${stateSummary(states)}.`;
+  elements.stateText.textContent = summary;
+  const now = performance.now();
+  if (now - lastStateAnnouncement > 700 || currentFrameDay === Number(elements.dayScrub.max)) {
+    elements.stateLive.textContent = summary;
+    lastStateAnnouncement = now;
+  }
 }
 
 function stopPlaying() {
@@ -174,10 +183,10 @@ function renderComparison(stop, cont) {
   const rows = reliabilityRows(stop, cont).map(({ key, label, result }) => `
     <tr data-policy="${key}">
       <th scope="row">${escapeHtml(label)}</th>
-      <td>${resultCell(formatPercent(result.foundWithin4h))}<br><span class="small-text">of need episodes</span></td>
-      <td>${resultCell(formatPercent(result.foundWithin12h))}<br><span class="small-text">of need episodes</span></td>
-      <td>${resultCell(formatPercent(result.foundWithin24h))}<br><span class="small-text">of need episodes</span></td>
-      <td>${resultCell(formatPercent(result.highlighted.stillUnvisitedDayFive))}<br><span class="small-text">${result.highlighted.stillUnvisitedDayFiveCount} of ${result.highlighted.needEpisodes} cold snaps where Mrs A needs a visit</span></td>
+      <td data-label="Found in 4h">${resultCell(formatPercent(result.foundWithin4h))}<br><span class="small-text">of need episodes</span></td>
+      <td data-label="Found in 12h">${resultCell(formatPercent(result.foundWithin12h))}<br><span class="small-text">of need episodes</span></td>
+      <td data-label="Found in 24h">${resultCell(formatPercent(result.foundWithin24h))}<br><span class="small-text">of need episodes</span></td>
+      <td data-label="Still unvisited on Day Five">${resultCell(formatPercent(result.highlighted.stillUnvisitedDayFive))}<br><span class="small-text">${result.highlighted.stillUnvisitedDayFiveCount} of ${result.highlighted.needEpisodes} cold snaps where Mrs A needs a visit</span></td>
     </tr>
   `).join("");
   elements.abRows.innerHTML = rows;
@@ -283,21 +292,21 @@ function applySuggestionAndRerun() {
 }
 
 function renderReplayPanel(result) {
-  if (activeWeather !== DEC2022_ARCHIVE) {
+  if (!replayArchive || activeWeather !== replayArchive) {
     elements.replayPanel.hidden = true;
     return;
   }
-  const windows = DEC2022_ARCHIVE.documentedWindows.map((window) => `
+  const windows = replayArchive.documentedWindows.map((window) => `
     <li>${escapeHtml(window.label)}, ${escapeHtml(formatIsoDate(window.startDate))}–${escapeHtml(formatIsoDate(window.endDate))}: <a href="${escapeHtml(window.sourceUrl)}" target="_blank" rel="noreferrer">${escapeHtml(window.source)}</a></li>
   `).join("");
-  const limitations = DEC2022_ARCHIVE.limitations.map((limitation) => `<li>${escapeHtml(limitation)}</li>`).join("");
+  const limitations = replayArchive.limitations.map((limitation) => `<li>${escapeHtml(limitation)}</li>`).join("");
   const truncation = result.markers.peakNeedDay === activeWeather.daily.length - 1
     ? "<li>The modelled peak lands on the final bundled archive day, so the consequence tail is truncated; treat exact end-of-window timing cautiously.</li>"
     : "";
   elements.replayPanel.hidden = false;
   elements.replayPanel.innerHTML = `
     <h3><span class="badge badge-official">OFFICIAL</span> December 2022 weather replay · <span class="badge badge-modelled">MODELLED</span> households</h3>
-    <p>${escapeHtml(DEC2022_ARCHIVE.source)}. Bundled ${escapeHtml(DEC2022_ARCHIVE.fetchedAt)} for ${escapeHtml(DEC2022_ARCHIVE.place)}.</p>
+    <p>${escapeHtml(replayArchive.source)}. Bundled ${escapeHtml(replayArchive.fetchedAt)} for ${escapeHtml(replayArchive.place)}.</p>
     <p><span class="badge badge-modelled">MODELLED</span> Coldest day ${escapeHtml(result.markers.coldestDate)}, thaw ${escapeHtml(result.markers.thawDate)}, modelled peak need ${escapeHtml(result.markers.peakNeedDate)}.</p>
     <h4>Documented windows</h4>
     <ul>${windows}</ul>
@@ -306,8 +315,13 @@ function renderReplayPanel(result) {
   `;
 }
 
-function runReplay() {
-  activeWeather = DEC2022_ARCHIVE;
+async function runReplay() {
+  if (!replayArchive) {
+    elements.replayPanel.hidden = false;
+    elements.replayPanel.innerHTML = "<p>Loading the bundled December 2022 weather…</p>";
+    replayArchive = (await import("../data/dec2022-archive.js")).DEC2022_ARCHIVE;
+  }
+  activeWeather = replayArchive;
   activePlace = null;
   updateProvenanceDock();
   elements.replayBackButton.hidden = false;
@@ -373,8 +387,18 @@ function updateProvenanceDock() {
   }
 }
 
+async function loadLiveModules() {
+  if (!liveWeatherModule || !panelsModule) {
+    [liveWeatherModule, panelsModule] = await Promise.all([
+      import("../live/weather-live.js"),
+      import("../live/panels.js"),
+    ]);
+  }
+  return { liveWeatherModule, panelsModule };
+}
+
 function renderWeatherPanel(place, weather, cacheState, cacheAgeMs) {
-  const imd = imdContext(place);
+  const imd = liveWeatherModule.imdContext(place);
   const firstDate = weather.daily[0]?.date || "unknown";
   const lastDate = weather.daily[weather.daily.length - 1]?.date || "unknown";
   elements.weatherPanel.innerHTML = `
@@ -389,8 +413,8 @@ function renderWeatherPanel(place, weather, cacheState, cacheAgeMs) {
 
 async function renderUkhsaPanel(place) {
   elements.ukhsaPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Cold-health alert</h3><p>Checking the optional UKHSA panel…</p>`;
-  const response = place.country === "England" ? await fetchUkhsaPanel() : null;
-  const state = ukhsaPanelState(place, response);
+  const response = place.country === "England" ? await panelsModule.fetchUkhsaPanel() : null;
+  const state = panelsModule.ukhsaPanelState(place, response);
   const link = state.officialUrl ? `<p><a href="${escapeHtml(state.officialUrl)}" target="_blank" rel="noreferrer">Open the official UKHSA cold-health alert page</a></p>` : "";
   const meta = state.checkedAt ? `<p class="small-text">Checked ${escapeHtml(state.checkedAt)}${state.refreshDate ? ` · source refreshed ${escapeHtml(state.refreshDate)}` : ""}</p>` : "";
   elements.ukhsaPanel.innerHTML = `
@@ -405,8 +429,8 @@ async function renderUkhsaPanel(place) {
 async function renderWarmSpacesPanel(place) {
   elements.warmSpacesPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Nearby warm spaces</h3><p>Loading the bundled warm-space extract…</p>`;
   try {
-    const bundle = await loadBundledWarmSpaces();
-    const nearest = nearestWarmSpaces(bundle.places, place.latitude, place.longitude, 5);
+    const bundle = await panelsModule.loadBundledWarmSpaces();
+    const nearest = panelsModule.nearestWarmSpaces(bundle.places, place.latitude, place.longitude, 5);
     if (nearest.length === 0) throw new Error("empty warm-space extract");
     elements.warmSpacesPanel.innerHTML = `
       <h3><span class="badge badge-official">OFFICIAL</span> Nearby warm spaces</h3>
@@ -433,8 +457,13 @@ async function useLivePostcode(event) {
   event.preventDefault();
   const postcode = elements.postcodeInput.value;
   elements.postcodeStatus.textContent = "Looking up the postcode and fetching live weather directly in your browser…";
+  elements.contextPanels.hidden = false;
+  elements.weatherPanel.innerHTML = `<h3><span class="badge badge-live">LIVE</span> Forecast weather</h3><p>Loading live weather…</p>`;
+  elements.ukhsaPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Cold-health alert</h3><p>Alert context will appear here.</p>`;
+  elements.warmSpacesPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Nearby warm spaces</h3><p>Warm-space context will appear here.</p>`;
   try {
-    const result = await fetchLiveWeatherForPostcode(postcode);
+    await loadLiveModules();
+    const result = await liveWeatherModule.fetchLiveWeatherForPostcode(postcode);
     activeWeather = result.weather;
     activePlace = result.place;
     updateProvenanceDock();
@@ -495,7 +524,40 @@ function runSimulation(event) {
   }, 40);
 }
 
+function setLargeText(enabled) {
+  document.documentElement.classList.toggle("large-text", enabled);
+  elements.textSizeToggle.setAttribute("aria-pressed", String(enabled));
+  try {
+    window.localStorage.setItem("dayfive-large-text", enabled ? "1" : "0");
+  } catch {
+    // Local persistence is optional; the toggle still works for this visit.
+  }
+}
+
+function initTextSize() {
+  let enabled = false;
+  try {
+    enabled = window.localStorage.getItem("dayfive-large-text") === "1";
+  } catch {
+    enabled = false;
+  }
+  setLargeText(enabled);
+  elements.textSizeToggle.addEventListener("click", () => {
+    setLargeText(!document.documentElement.classList.contains("large-text"));
+  });
+}
+
 function init() {
+  initTextSize();
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      window.setTimeout(() => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {
+          // The offline core already works from static files; service-worker failure must not block it.
+        });
+      }, 1200);
+    }, { once: true });
+  }
   renderStreetFrame(0);
   if (reducedMotion) {
     elements.playPause.textContent = "Play";

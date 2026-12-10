@@ -23,7 +23,7 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 | 2 street UI/offline core | Complete | `node --test tests-js/`: 16/16 pass; `node tools/ui-smoke.mjs`: PASS at 360px, no horizontal scroll, zero external resources, full offline journey after network emulation offline, 2 A/B rows, 12 timeline days, 12 print rows; GUI manually inspected in Chrome; load-to-street 41 ms in smoke test; JS payload about 56 KB transferred |
 | 3 live context | Complete | `node --test tests-js/`: 25/25 pass; `node tools/ui-smoke.mjs`: PASS offline at 360px; browser matrix manually verified EN4 8TN live, IV2 3BW Scotland coverage label, CF10 1AA Wales coverage label, invalid postcode plain-English state, one-click return to SAMPLE; UKHSA parser real-page check returned ok with 9 regions refreshed 2026-12-09T11:59:11Z |
 | 4 replay + honesty panel | Complete | 30/30 tests; offline replay smoke PASS |
-| 5 design/accessibility | Pending | — |
+| 5 design/accessibility | Complete | 35/35 tests; normal+throttled smoke PASS |
 | 6 hardening/deploy prep | Pending | — |
 | 7 deploy prep/submission docs | Pending | — |
 
@@ -122,6 +122,40 @@ Replay evidence:
 - Weakest-link rule: top failure `missedReply`; first text became a call. Still unvisited moved 51/756 to 50/756 (6.7% to 6.6%). This small honest effect is documented rather than hidden.
 - Documented windows have citations in docs/REPLAY.md: NHS England Level 3 alert (9–16 Dec) and Met Office extension/ice/transition (18–19 Dec).
 
+
+Chunk 5, 10 Dec 2026:
+
+```text
+node --test tests-js/
+# tests 35
+# pass 35
+# fail 0
+
+node tools/ui-smoke.mjs
+status PASS
+loadToStreetMs 176 (normal local cold profile)
+offlineJourney printPages 1
+keyboardFocus reached skip link -> nav -> large text -> postcode -> replay -> every plan control -> runButton
+reducedMotion true
+offlineReload controlled true, moduleHidden true, largeTextPressed true
+
+THROTTLED=1 node tools/ui-smoke.mjs
+status PASS
+loadToStreetMs 913 (360px mobile, 150ms latency, 200kB/s download, 4x CPU throttle)
+printPages 1
+offline service-worker reload PASS
+```
+
+Payload report, uncompressed local files:
+- Initial core app shell: 109,909 bytes (HTML, CSS, core UI/renderer/simulation modules).
+- December 2022 replay data: 52,421 bytes, dynamically imported only for replay.
+- Live weather/panel modules: 14,132 bytes, dynamically imported only for live postcode mode.
+- Warm-space bundle: 1,739,314 bytes, lazy-loaded only for live postcode mode.
+- No external fonts, frameworks, CDN assets, or runtime build step.
+
+Screenshot evidence:
+- 11 captioned Devpost gallery screenshots captured in docs/screenshots/ and indexed in docs/SCREENSHOTS.md.
+
 ## Decisions made
 
 - Node 24/22 do not treat a bare directory argument as a test entry in this repo layout. Added `tests-js/index.js` importing the test modules so the brief's exact command `node --test tests-js/` runs successfully.
@@ -133,6 +167,10 @@ Replay evidence:
 - Open-Meteo ensemble freeze probability, UKPN incidents, and EA flood warnings are deliberately cut as optional extras; live postcode weather, UKHSA alert context, and warm spaces are the implemented live layer.
 - Open-Meteo can return an incomplete final forecast day with null temperatures. The mapper truncates at the last complete day and records a visible warning rather than inventing weather. Cache key version bumped to v2 so older untruncated cached payloads are not reused.
 - Before final replay numbers were generated, the continue-to-Day-Five policy was corrected to continue to the computed Day Five index for the active horizon rather than the sample-horizon default. This is logged in docs/REPLAY.md as a policy-definition correction, not a parameter retune.
+- Service worker shipped because update/offline behaviour is verified: versioned same-origin app-shell cache, network-first documents, cache-first static assets, old cache deletion on activation, and no interception/caching of cross-origin LIVE postcodes.io/Open-Meteo/UKHSA requests. Registration is deferred until after load so it does not compete with first paint.
+- Replay archive and live-control modules are dynamically imported so the judging path stays small; bundled data remains offline-available through the service worker after first load.
+- The mobile delta card is sticky at the top rather than bottom because the first bottom-sticky implementation overlapped the results table in screenshots.
+- Print CSS was compacted after actual Chrome print-to-PDF output measured 2 A4 pages; it now measures 1 page in the automated smoke test.
 - Warm-space source GeoJSON contained invalid NaN coordinate tokens. The bundling script skips affected records and records a source warning; 9,541 usable records remain in a 1.66 MB pruned bundle.
 
 ## Data/source issues and fallbacks

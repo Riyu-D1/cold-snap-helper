@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../static/index.html", import.meta.url), "utf8");
+const css = readFileSync(new URL("../static/styles.css", import.meta.url), "utf8");
+const dayfive = readFileSync(new URL("../static/js/ui/dayfive.js", import.meta.url), "utf8");
+
+test("keyboard journey landmarks and canvas text alternative are present", () => {
+  assert.match(html, /<a class="skip-link" href="#main">/);
+  assert.match(html, /<canvas id="streetCanvas" aria-describedby="canvasAlt legendText">/);
+  assert.match(html, /id="canvasAlt"/);
+  assert.match(html, /id="legendText"/);
+  assert.match(html, /id="stateText"/);
+  assert.match(html, /id="stateLive" class="sr-only" role="status" aria-live="polite"/);
+});
+
+test("large-text toggle is a persistent pressed control", () => {
+  assert.match(html, /id="textSizeToggle"[^>]*aria-pressed="false"/);
+  assert.match(dayfive, /localStorage\.setItem\("dayfive-large-text"/);
+  assert.match(dayfive, /document\.documentElement\.classList\.toggle\("large-text"/);
+  assert.match(css, /html\.large-text/);
+});
+
+test("visible focus, reduced motion, and minimum tap-target rules are in CSS", () => {
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /outline: 3px solid var\(--focus\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /min-height: 44px/);
+});
+
+test("mobile results are stacked and the delta remains sticky", () => {
+  assert.match(css, /\.delta-card \{[\s\S]*position: sticky/);
+  assert.match(css, /\.results-table td::before/);
+  assert.match(css, /content: attr\(data-label\)/);
+});
+
+test("service worker caches only same-origin app-shell assets", () => {
+  const sw = readFileSync(new URL("../static/sw.js", import.meta.url), "utf8");
+  assert.match(sw, /dayfive-shell-2026-12-10-chunk5m/);
+  assert.match(sw, /url\.origin !== self\.location\.origin/);
+  assert.doesNotMatch(sw, /open-meteo|postcodes\.io|ukhsa-dashboard/);
+});

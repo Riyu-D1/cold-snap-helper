@@ -135,7 +135,10 @@ export function createStreetRenderer(canvas, { street }) {
     context.fillText(frame.label || `Day ${frame.day}`, 12, 20);
     context.font = "11px system-ui";
     context.fillStyle = "rgba(232,238,242,0.68)";
-    context.fillText("Cool windows are unchecked; warm windows are visited. Symbols repeat the state.", 12, height - 10);
+    const footer = width < 430
+      ? "Blue unchecked · warm visited · symbols repeat state"
+      : "Cool windows are unchecked; warm windows are visited. Symbols repeat the state.";
+    context.fillText(footer, 12, height - 10);
 
     const states = frame.states || {};
     for (const household of street.households) {

@@ -28,12 +28,12 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
 }
 
-body.large-text {
-  font-size: 19px;
+html.large-text {
+  font-size: 118.75%;
 }
 
 button,
@@ -96,14 +96,24 @@ input:focus-visible {
   align-items: center;
 }
 
-.header-nav a {
+.header-nav a,
+.text-size-toggle {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 999px;
+  color: var(--ink);
+  background: transparent;
   text-decoration: none;
+}
+
+.text-size-toggle[aria-pressed="true"] {
+  color: #071522;
+  background: var(--warm);
+  border-color: var(--warm);
+  font-weight: 800;
 }
 
 h1,
@@ -694,6 +704,12 @@ button:disabled {
   }
 }
 
+@media (max-width: 700px) {
+  .street-card {
+    order: -1;
+  }
+}
+
 @media (max-width: 430px) {
   .app-shell {
     padding: 0.7rem;
@@ -703,12 +719,70 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
-  .results-table {
-    min-width: 590px;
+  .table-wrap {
+    overflow-x: visible;
+  }
+
+  .results-table,
+  .results-table tbody,
+  .results-table tr,
+  .results-table th,
+  .results-table td {
+    display: block;
+    min-width: 0;
+  }
+
+  .results-table caption {
+    display: block;
+    width: 100%;
+  }
+
+  .results-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .results-table tr {
+    margin-bottom: 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: #0c1f30;
+  }
+
+  .results-table th[scope="row"] {
+    padding: 0.75rem 0.75rem 0.3rem;
+    font-size: 1.05rem;
+  }
+
+  .results-table td {
+    padding: 0.45rem 0.75rem;
+    border: 0;
+  }
+
+  .results-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.82rem;
   }
 
   .timeline-day {
     grid-template-columns: 3.8rem 1fr;
+  }
+
+  .delta-card {
+    position: sticky;
+    top: 0.55rem;
+    z-index: 5;
+    box-shadow: var(--shadow);
+  }
+
+  .results-heading {
+    align-items: start;
   }
 }
 
@@ -734,7 +808,7 @@ button:disabled {
   body {
     background: white;
     color: black;
-    font-size: 13pt;
+    font-size: 11pt;
   }
 
   .app-shell,
@@ -751,15 +825,15 @@ button:disabled {
   }
 
   .print-calendar h1 {
-    margin: 0 0 0.1in;
+    margin: 0 0 0.05in;
     color: black;
-    font-size: 27pt;
+    font-size: 22pt;
     letter-spacing: -0.03em;
   }
 
   .print-subtitle {
-    margin-bottom: 0.16in;
-    font-size: 15pt;
+    margin-bottom: 0.08in;
+    font-size: 12pt;
     font-weight: 700;
   }
 
@@ -767,52 +841,52 @@ button:disabled {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 0.12in;
-    margin-bottom: 0.15in;
-    font-size: 12pt;
+    margin-bottom: 0.08in;
+    font-size: 10pt;
   }
 
   .print-calendar table {
     width: 100%;
     border-collapse: collapse;
-    margin-bottom: 0.16in;
-    font-size: 11pt;
+    margin-bottom: 0.08in;
+    font-size: 9pt;
   }
 
   .print-calendar th,
   .print-calendar td {
-    padding: 0.055in;
+    padding: 0.035in;
     border: 1.5px solid #333;
     text-align: left;
     vertical-align: top;
   }
 
   .print-calendar .ladder {
-    padding: 0.09in;
+    padding: 0.06in;
     border: 2.5px solid black;
   }
 
   .print-calendar .ladder h2 {
-    margin: 0 0 0.06in;
+    margin: 0 0 0.03in;
     color: black;
-    font-size: 17pt;
+    font-size: 14pt;
   }
 
   .print-calendar .ladder ol {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.03in 0.18in;
+    grid-template-columns: 1fr;
+    gap: 0.025in;
     margin: 0;
     padding-left: 0.25in;
-    font-size: 12pt;
+    font-size: 10pt;
   }
 
   .print-provenance {
-    margin-top: 0.12in;
-    font-size: 9pt;
+    margin-top: 0.05in;
+    font-size: 7pt;
   }
 
   @page {
     size: A4;
-    margin: 0.38in;
+    margin: 0.3in;
   }
 }

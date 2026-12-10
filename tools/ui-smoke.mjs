@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 
 const HTTP_PORT = 8124;
 const CDP_PORT = 9224;
@@ -79,7 +79,13 @@ async function evaluate(client, expression) {
   return result.result.value;
 }
 
+async function pressKey(client, key, code, keyCode) {
+  await client.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode, text: key === "Enter" ? "\r" : undefined });
+  await client.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode });
+}
+
 async function main() {
+  rmSync("/tmp/dayfive-ui-smoke-profile", { recursive: true, force: true });
   const server = spawn("python3", ["-m", "http.server", String(HTTP_PORT), "--directory", "static"], { stdio: "ignore" });
   const chrome = spawn(CHROME, [
     "--headless",
@@ -105,9 +111,24 @@ async function main() {
       deviceScaleFactor: 1,
       mobile: true,
     });
+    await client.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    if (process.env.THROTTLED === "1") {
+      await client.send("Network.emulateNetworkConditions", {
+        offline: false,
+        latency: 150,
+        downloadThroughput: 200000,
+        uploadThroughput: 75000,
+      });
+      await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    }
+    const navigationStarted = performance.now();
     await client.send("Page.navigate", { url: `http://127.0.0.1:${HTTP_PORT}/index.html` });
     await waitFor(() => evaluate(client, "document.readyState === 'complete' && !document.querySelector('#runButton').disabled"), "page load");
     await waitFor(() => evaluate(client, "document.querySelector('#moduleStatus').hidden === true"), "module load");
+    const streetVisibleMs = performance.now() - navigationStarted;
+    await waitFor(() => evaluate(client, "navigator.serviceWorker ? navigator.serviceWorker.ready.then(() => true) : false"), "service worker ready", 12000);
 
     await client.send("Network.emulateNetworkConditions", {
       offline: true,
@@ -122,7 +143,17 @@ async function main() {
       resources: performance.getEntriesByType('resource').map((entry) => entry.name),
       loadMs: performance.getEntriesByType('navigation')[0].loadEventEnd
     })`);
-    await evaluate(client, "document.querySelector('#runButton').click(); true");
+    const keyboardFocus = [];
+    for (let index = 0; index < 35; index += 1) {
+      await pressKey(client, "Tab", "Tab", 9);
+      const active = await evaluate(client, "document.activeElement ? (document.activeElement.id || document.activeElement.textContent.trim() || document.activeElement.tagName) : ''");
+      keyboardFocus.push(active);
+      if (active === "runButton") break;
+    }
+    if (!keyboardFocus.includes("postcodeInput")) failures.push("keyboard journey did not reach postcode input");
+    if (!keyboardFocus.includes("morningHour")) failures.push("keyboard journey did not reach plan controls");
+    if (keyboardFocus.at(-1) !== "runButton") failures.push(`keyboard journey did not reach run button: ${keyboardFocus.join(" > ")}`);
+    else await pressKey(client, "Enter", "Enter", 13);
     await waitFor(() => evaluate(client, "!document.querySelector('#printButton').disabled && !document.querySelector('#results').hidden"), "offline simulation results", 12000);
     await evaluate(client, `(() => {
       const scrub = document.querySelector('#dayScrub');
@@ -130,6 +161,10 @@ async function main() {
       scrub.dispatchEvent(new Event('input', { bubbles: true }));
       return true;
     })()`);
+
+    const printPdf = await client.send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
+    const pdfText = Buffer.from(printPdf.data, "base64").toString("latin1");
+    const printPages = (pdfText.match(/\/Type\s*\/Page(?!s)/g) || []).length;
 
     const after = await evaluate(client, `({
       width: document.documentElement.clientWidth,
@@ -163,6 +198,18 @@ async function main() {
       errors: window.__errors || []
     })`);
 
+    await evaluate(client, "document.querySelector('#textSizeToggle').click(); true");
+    await client.send("Page.navigate", { url: `http://127.0.0.1:${HTTP_PORT}/index.html` });
+    await waitFor(() => evaluate(client, "document.readyState === 'complete' && document.querySelector('#moduleStatus').hidden === true"), "offline service-worker reload", 12000);
+    const offlineReload = await evaluate(client, `({
+      controlled: Boolean(navigator.serviceWorker.controller),
+      streetCanvas: Boolean(document.querySelector('#streetCanvas')),
+      moduleHidden: document.querySelector('#moduleStatus').hidden,
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      textToggle: document.querySelector('#textSizeToggle').getAttribute('aria-pressed'),
+      errors: window.__errors || []
+    })`);
+
     const external = before.resources.filter((name) => !name.startsWith(`http://127.0.0.1:${HTTP_PORT}/`) && !name.startsWith(`http://localhost:${HTTP_PORT}/`));
     const failures = [];
     if (before.scrollWidth > before.width) failures.push(`horizontal scroll before run: ${before.scrollWidth}px > ${before.width}px`);
@@ -173,6 +220,7 @@ async function main() {
     if (after.printRows !== 12) failures.push(`expected 12 print rows, got ${after.printRows}`);
     if (!after.dayText.includes("Day 7")) failures.push(`day scrub did not land on Day 7: ${after.dayText}`);
     if (!after.delta.includes("fewer left unvisited")) failures.push("A/B delta card missing");
+    if (printPages !== 1) failures.push(`print calendar should fit one A4 page, got ${printPages || "unknown"} pages`);
     if (external.length > 0) failures.push(`external resources loaded: ${external.join(", ")}`);
     if (after.errors.length > 0) failures.push(`browser errors: ${after.errors.join("; ")}`);
     if (replay.timelineDays !== 21) failures.push(`expected 21 replay timeline days, got ${replay.timelineDays}`);
@@ -184,17 +232,25 @@ async function main() {
     if (replay.errors.length > 0) failures.push(`browser replay errors: ${replay.errors.join("; ")}`);
     if (!improvement.text.includes("After the suggested change")) failures.push("weakest-link rerun delta missing");
     if (improvement.errors.length > 0) failures.push(`browser improvement errors: ${improvement.errors.join("; ")}`);
+    if (!offlineReload.controlled) failures.push("offline reload was not controlled by the service worker");
+    if (!offlineReload.streetCanvas || !offlineReload.moduleHidden) failures.push("offline reload did not restore the app shell");
+    if (!offlineReload.reducedMotion) failures.push("reduced-motion media preference was not active");
+    if (offlineReload.textToggle !== "true") failures.push(`large-text preference did not persist offline: ${offlineReload.textToggle}`);
+    if (offlineReload.errors.length > 0) failures.push(`offline reload errors: ${offlineReload.errors.join("; ")}`);
 
     console.log(JSON.stringify({
       status: failures.length ? "FAIL" : "PASS",
       viewport: `${before.width}px wide`,
       horizontalScroll: `${after.scrollWidth}px scrollWidth vs ${after.width}px clientWidth`,
-      loadToStreetMs: Math.round(before.loadMs),
+      loadToStreetMs: Math.round(streetVisibleMs),
+      navigationLoadEventMs: Math.round(before.loadMs),
       externalResources: external,
       offlineJourney: {
         abRows: after.rows,
         timelineDays: after.timelineDays,
         printRows: after.printRows,
+        printPages,
+        keyboardFocus,
         dayText: after.dayText,
         stateText: after.stateText,
       },
@@ -203,6 +259,12 @@ async function main() {
         printRows: replay.printRows,
         hasWeakestLink: replay.weakest.includes("Weakest link"),
         improvementShown: improvement.text.includes("After the suggested change"),
+      },
+      offlineReload: {
+        controlled: offlineReload.controlled,
+        moduleHidden: offlineReload.moduleHidden,
+        reducedMotion: offlineReload.reducedMotion,
+        largeTextPressed: offlineReload.textToggle,
       },
       screenshot: "/tmp/dayfive-mobile-results.png",
       failures,

@@ -6,6 +6,15 @@
   <meta name="description" content="Freeze one fictional street 1,000 times and test whether a check-in plan still finds Mrs A on Day Five.">
   <title>Day Five: The Street That Freezes</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="modulepreload" href="./js/ui/dayfive.js">
+  <link rel="modulepreload" href="./js/ui/journey-logic.js">
+  <link rel="modulepreload" href="./js/render/street-canvas.js">
+  <link rel="modulepreload" href="./js/sim/engine.js">
+  <link rel="modulepreload" href="./js/sim/params.js">
+  <link rel="modulepreload" href="./js/sim/rng.js">
+  <link rel="modulepreload" href="./js/sim/street.js">
+  <link rel="modulepreload" href="./js/sim/weather-scenarios.js">
+
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the planner</a>
@@ -20,6 +29,7 @@
         <a href="#planner">Plan</a>
         <a href="#results">Results</a>
         <a href="#honesty">How do we know?</a>
+        <button type="button" id="textSizeToggle" class="text-size-toggle" aria-pressed="false">Large text</button>
       </nav>
     </header>
 
@@ -48,7 +58,8 @@
             <input type="range" id="dayScrub" min="0" max="11" value="0" step="1" disabled>
             <output id="dayOutput" for="dayScrub">Day 0</output>
           </div>
-          <p id="stateText" class="state-text" aria-live="polite">Run the simulation to see the street change day by day.</p>
+          <p id="stateText" class="state-text">Run the simulation to see the street change day by day.</p>
+          <p id="stateLive" class="sr-only" role="status" aria-live="polite"></p>
         </div>
       </section>
 
