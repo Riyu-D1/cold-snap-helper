@@ -18,6 +18,8 @@ import {
   applyWeakestLinkChange,
   improvementDelta,
   stateSummary,
+  splitCheckInsForForm,
+  mergeVisibleCheckIns,
 } from "./journey-logic.js";
 
 const DEMO_SEED = "dayfive-demo";
@@ -76,6 +78,7 @@ let replayArchive = null;
 let liveWeatherModule = null;
 let panelsModule = null;
 let lastStateAnnouncement = 0;
+let hiddenCheckIns = [];
 
 function escapeHtml(value) {
   return String(value)
@@ -144,7 +147,7 @@ function readPlanFromForm() {
   const selectedPolicy = document.querySelector('input[name="checkingPolicy"]:checked')?.value || "continue";
   return {
     ...base,
-    checkIns: [
+    checkIns: mergeVisibleCheckIns(
       {
         hour: Number(document.querySelector("#morningHour").value),
         channel: document.querySelector("#morningChannel").value,
@@ -153,7 +156,8 @@ function readPlanFromForm() {
         hour: Number(document.querySelector("#eveningHour").value),
         channel: document.querySelector("#eveningChannel").value,
       },
-    ],
+      hiddenCheckIns,
+    ),
     escalation: [
       { channel: order[0], delayHours: delay },
       { channel: order[1], delayHours: delay * 2 },
@@ -253,14 +257,23 @@ function renderWeakestLink(result, plan) {
   `;
 }
 
-function syncPlanToForm(plan) {
-  if (plan.checkIns[0]) {
-    document.querySelector("#morningHour").value = String(plan.checkIns[0].hour);
-    document.querySelector("#morningChannel").value = plan.checkIns[0].channel;
+function setSelectValue(selector, value) {
+  const element = document.querySelector(selector);
+  if ([...element.options].some((option) => option.value === String(value))) {
+    element.value = String(value);
   }
-  if (plan.checkIns[1]) {
-    document.querySelector("#eveningHour").value = String(plan.checkIns[1].hour);
-    document.querySelector("#eveningChannel").value = plan.checkIns[1].channel;
+}
+
+function syncPlanToForm(plan) {
+  const visible = splitCheckInsForForm(plan.checkIns);
+  hiddenCheckIns = visible.extras.map((check) => ({ ...check }));
+  if (visible.morning) {
+    setSelectValue("#morningHour", visible.morning.hour);
+    document.querySelector("#morningChannel").value = visible.morning.channel;
+  }
+  if (visible.evening) {
+    setSelectValue("#eveningHour", visible.evening.hour);
+    document.querySelector("#eveningChannel").value = visible.evening.channel;
   }
   document.querySelector("#capacity").value = String(plan.visitCapacityPerDay);
   const firstDelay = plan.escalation[0]?.delayHours;

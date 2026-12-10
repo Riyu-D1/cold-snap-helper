@@ -207,6 +207,32 @@ export function deriveWeakestLink(result, plan) {
   };
 }
 
+
+export function splitCheckInsForForm(checkIns) {
+  const sorted = [...checkIns].sort((a, b) => a.hour - b.hour);
+  if (sorted.length <= 2) {
+    return { morning: sorted[0] || null, evening: sorted[1] || null, extras: [] };
+  }
+  return {
+    morning: sorted[0],
+    evening: sorted[sorted.length - 1],
+    extras: sorted.slice(1, -1),
+  };
+}
+
+export function mergeVisibleCheckIns(morning, evening, extras = []) {
+  const seen = new Set();
+  return [morning, evening, ...extras]
+    .filter(Boolean)
+    .filter((check) => {
+      const key = `${check.hour}|${check.channel}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.hour - b.hour);
+}
+
 export function applyWeakestLinkChange(plan, change) {
   const next = structuredClone(plan);
   if (!change) return next;

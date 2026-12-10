@@ -13,6 +13,8 @@ import {
   framesFromRepresentative,
   sortedFailureModes,
   stateSummary,
+  splitCheckInsForForm,
+  mergeVisibleCheckIns,
 } from "../static/js/ui/journey-logic.js";
 
 const seed = "dayfive-demo";
@@ -79,4 +81,18 @@ test("state summary gives a DOM text alternative to the canvas", () => {
   const summary = stateSummary(frame.states);
   assert.ok(summary.length > 0);
   assert.match(summary, /no known need|needs a check|visited|still unvisited/);
+});
+
+
+test("weakest-link extra morning calls preserve the real evening check when synced to the form", () => {
+  const split = splitCheckInsForForm([
+    { hour: 7, channel: "call" },
+    { hour: 9, channel: "text" },
+    { hour: 18, channel: "call" },
+  ]);
+  assert.equal(split.morning.hour, 7);
+  assert.equal(split.evening.hour, 18);
+  assert.deepEqual(split.extras, [{ hour: 9, channel: "text" }]);
+  const merged = mergeVisibleCheckIns(split.morning, split.evening, split.extras);
+  assert.deepEqual(merged.map((check) => check.hour), [7, 9, 18]);
 });
