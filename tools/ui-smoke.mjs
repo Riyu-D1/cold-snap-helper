@@ -86,6 +86,7 @@ async function pressKey(client, key, code, keyCode) {
 
 async function main() {
   rmSync("/tmp/dayfive-ui-smoke-profile", { recursive: true, force: true });
+  const failures = [];
   const server = spawn("python3", ["-m", "http.server", String(HTTP_PORT), "--directory", "static"], { stdio: "ignore" });
   const chrome = spawn(CHROME, [
     "--headless",
@@ -113,6 +114,11 @@ async function main() {
     });
     await client.send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    await client.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `window.__errors = [];
+        window.addEventListener('error', (event) => window.__errors.push(event.message || 'window error'));
+        window.addEventListener('unhandledrejection', (event) => window.__errors.push(String(event.reason || 'unhandled rejection')));`,
     });
     if (process.env.THROTTLED === "1") {
       await client.send("Network.emulateNetworkConditions", {
@@ -212,7 +218,6 @@ async function main() {
     })`);
 
     const external = before.resources.filter((name) => !name.startsWith(`http://127.0.0.1:${HTTP_PORT}/`) && !name.startsWith(`http://localhost:${HTTP_PORT}/`));
-    const failures = [];
     if (before.scrollWidth > before.width) failures.push(`horizontal scroll before run: ${before.scrollWidth}px > ${before.width}px`);
     if (after.scrollWidth > after.width) failures.push(`horizontal scroll after run: ${after.scrollWidth}px > ${after.width}px`);
     if (after.rows !== 2) failures.push(`expected 2 A/B rows, got ${after.rows}`);
