@@ -51,3 +51,14 @@ test("print rendering includes a thaw cutoff honesty note hook", () => {
   assert.match(source, /not an observed thaw/);
   assert.match(source, /reply before the cutoff still arranges the visit/);
 });
+
+
+test("extra check-ins are rendered as editable controls rather than hidden state", () => {
+  const source = readFileSync(new URL("../static/js/ui/dayfive.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../static/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="extraCheckIns"/);
+  assert.match(source, /data-extra-hour/);
+  assert.match(source, /data-remove-extra/);
+  assert.match(source, /extraCheckIns\.addEventListener\("click"/);
+  assert.doesNotMatch(source, /hiddenCheckIns/);
+});

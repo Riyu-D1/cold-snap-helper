@@ -42,6 +42,7 @@ const elements = {
   deltaCard: document.querySelector("#deltaCard"),
   timeline: document.querySelector("#timeline"),
   failureList: document.querySelector("#failureList"),
+  extraCheckIns: document.querySelector("#extraCheckIns"),
   printRows: document.querySelector("#printRows"),
   printEscalationSteps: document.querySelector("#printEscalationSteps"),
   printProvenance: document.querySelector("#printProvenance"),
@@ -78,7 +79,6 @@ let replayArchive = null;
 let liveWeatherModule = null;
 let panelsModule = null;
 let lastStateAnnouncement = 0;
-let hiddenCheckIns = [];
 
 function escapeHtml(value) {
   return String(value)
@@ -140,6 +140,10 @@ function startPlaying() {
 
 function readPlanFromForm() {
   const base = defaultPlan();
+  const extraCheckIns = [...document.querySelectorAll("[data-extra-check]")].map((row) => ({
+    hour: Number(row.querySelector("[data-extra-hour]").value),
+    channel: row.querySelector("[data-extra-channel]").value,
+  }));
   const delay = Number(document.querySelector("#escalationDelay").value);
   const order = document.querySelector("#escalationOrder").value === "knock-call"
     ? ["knock", "call"]
@@ -156,7 +160,7 @@ function readPlanFromForm() {
         hour: Number(document.querySelector("#eveningHour").value),
         channel: document.querySelector("#eveningChannel").value,
       },
-      hiddenCheckIns,
+      extraCheckIns,
     ),
     escalation: [
       { channel: order[0], delayHours: delay },
@@ -275,9 +279,28 @@ function setSelectValue(selector, value) {
   }
 }
 
+function renderExtraCheckIns(checkIns) {
+  const hours = Array.from({ length: 24 }, (_, hour) => hour);
+  elements.extraCheckIns.innerHTML = checkIns.map((check, index) => `
+    <div class="control-row" data-extra-check>
+      <label>Extra check ${index + 1}
+        <select data-extra-hour>
+          ${hours.map((hour) => `<option value="${hour}"${hour === check.hour ? " selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`).join("")}
+        </select>
+      </label>
+      <label>Channel
+        <select data-extra-channel>
+          ${["text", "call", "knock"].map((channel) => `<option value="${channel}"${channel === check.channel ? " selected" : ""}>${channel === "knock" ? "neighbour knock" : channel}</option>`).join("")}
+        </select>
+      </label>
+      <button type="button" class="secondary" data-remove-extra>Remove extra check</button>
+    </div>
+  `).join("");
+}
+
 function syncPlanToForm(plan) {
   const visible = splitCheckInsForForm(plan.checkIns);
-  hiddenCheckIns = visible.extras.map((check) => ({ ...check }));
+  renderExtraCheckIns(visible.extras);
   if (visible.morning) {
     setSelectValue("#morningHour", visible.morning.hour);
     document.querySelector("#morningChannel").value = visible.morning.channel;
@@ -601,6 +624,11 @@ function init() {
     elements.playPause.textContent = "Play";
     elements.stateText.textContent = "Reduced motion is respected: playback starts paused and the day control is exact.";
   }
+  elements.extraCheckIns.addEventListener("click", (event) => {
+    if (event.target.closest("[data-remove-extra]")) {
+      event.target.closest("[data-extra-check]").remove();
+    }
+  });
   elements.form.addEventListener("submit", runSimulation);
   elements.playPause.addEventListener("click", () => {
     if (playTimer) stopPlaying();
