@@ -147,7 +147,7 @@ offline service-worker reload PASS
 ```
 
 Payload report, uncompressed local files:
-- Initial core app shell: 119,622 bytes (HTML, CSS, core UI/renderer/simulation modules).
+- Initial core app shell: 119,352 bytes (HTML, CSS, core UI/renderer/simulation modules).
 - December 2022 replay data: 52,421 bytes, dynamically imported only for replay.
 - Live weather/panel modules: 14,132 bytes, dynamically imported only for live postcode mode.
 - Warm-space bundle: 1,739,314 bytes, lazy-loaded only for live postcode mode.
@@ -231,8 +231,8 @@ Chunk 7, 10 Dec 2026:
 
 ```text
 node --test tests-js/
-# tests 43
-# pass 43
+# tests 57
+# pass 57
 # fail 0
 
 node tools/ui-smoke.mjs
@@ -240,7 +240,7 @@ status PASS
 viewport 360px wide
 horizontalScroll 360px scrollWidth vs 360px clientWidth
 loadToStreetMs 130
-judgePathMs 1600 browser-driven, no console errors
+judgePathMs 1607 browser-driven, no console errors
 externalResources []
 offlineJourney printPages 1
 replay timelineDays 21, printRows 21, hasWeakestLink true, improvementShown true
@@ -270,12 +270,17 @@ Final integrated pull request:
 
 Post-review correctness update, 10 Dec 2026:
 - Devin Review found 8 concrete defects in the first integrated PR. All 8 were fixed in separate commits and triaged as resolved on the PR: Vercel `/index.html` precache routing, routine-visit overlap, escalation delay semantics, escalation/scheduled-check ordering, printed-calendar contradiction, service-worker caching of `/api/`, weakest-link form syncing, and truncated Day Five horizons. A second review round then found and fixed the thaw-cutoff visit loss; the printed ladder now also explains that cutoff explicitly. A follow-up review round fixed missing-thaw provenance, and weakest-link extra check-ins are now visible editable controls rather than hidden state, with the suggested added check itself removable.
-- Full tests after those fixes, the second-round thaw-cutoff fix, and the missing-thaw labelling fix: `node --test tests-js/` 56/56 pass.
+- Full tests after those fixes, the second-round thaw-cutoff fix, and the missing-thaw labelling fix: `node --test tests-js/` 57/57 pass.
 - The December 2022 replay numbers changed slightly because the engine now models visit capacity and escalation timing correctly. Current fresh-run numbers are 148/756 (19.6%) stop versus 51/756 (6.7%) continue; `docs/REPLAY.md` and `docs/CLAIMS.md` are the authoritative current claims.
+
+Final GUI verification, 10 Dec 2026:
+- Full GUI test pass completed in Chrome at a true 400 CSS px phone viewport with a whole-session console/exception monitor. All core visible features passed: initial SAMPLE street, plan controls, editable/removable weakest-link extra check-ins, 1,000-run paired A/B, results/timeline/failure modes, print calendar and dynamic cutoff text, playback scrubber, large text persistence, keyboard focus, reduced motion, honesty/provenance, December 2022 replay, valid and invalid live postcode handling, graceful panels, service-worker offline reload, and no horizontal scrolling. Zero JavaScript exceptions were recorded.
+- Two cosmetic defects found by that pass were fixed: hidden live-context skeleton panels are now actually hidden and do not retain stale loading text after failures; the fixed provenance dock no longer overlaps end-of-page content.
+- Final automated evidence after those fixes: `node --test tests-js/` 57/57 pass; `node tools/ui-smoke.mjs` PASS with judgePathMs 1607, printPages 1, no external resources, no browser errors; throttled smoke PASS with loadToStreetMs 970; `node tools/failure-drills.mjs` PASS 12/12.
 
 Final definition-of-done status:
 - All 7 chunks complete: PASS.
-- Exact test command `node --test tests-js/`: 43/43 pass.
+- Exact test command `node --test tests-js/`: 57/57 pass.
 - Offline phone-sized judging journey: PASS in automated browser smoke at 360px with no network on reload through the service worker.
 - Bundled street loads instantly, plan builder, 1,000 simulations, paired stop-at-thaw versus continue-to-Day-Five A/B, failure-mode ranking, and one-page fridge calendar: PASS in browser smoke and print-to-PDF measurement.
 - Optional live postcode mode: implemented with LIVE labels and graceful OFFLINE/SAMPLE-style fallbacks. Open-Meteo is fetched browser-direct and never proxied.
