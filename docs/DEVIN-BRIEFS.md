@@ -40,22 +40,26 @@ UK postcode mode adds live weather/official context. December 2022 is a
 historical-weather replay, NOT calibration. This is a planning stress test,
 not a prediction about any real person.
 
-READ FIRST: docs/DECISION.md (decision and scope), docs/BUILD-PLAN.md and
-docs/IDEAS-2.md (background; where they conflict with DECISION.md, DECISION.md
-wins), docs/RESEARCH-2.md (judges/field/data evidence).
+READ FIRST: README.md (front door), docs/DECISION.md (decision and scope),
+docs/IDEA.md (full spec: journey, model, endpoints, honesty rules). Where
+documents conflict, DECISION.md wins.
 
-REPO CONTEXT (existing; do not delete or break):
-- FastAPI backend: app/main.py (GET /api/risk, /api/sample, /api/health, serves
-  static/), app/risk.py (explainable day-risk rules, checklist, sample forecast),
-  app/weather.py (postcodes.io + Open-Meteo clients).
-- Frontend: static/index.html, static/app.js, static/styles.css. Plain HTML/CSS/JS,
-  no framework, no build step. Existing element IDs and postcode-checker
-  behaviour are load-bearing; preserve them unless a brief explicitly says to
-  integrate carefully.
-- Tests: tests/test_risk.py and tests/test_sample.py, pytest, no network. They
-  must keep passing.
-- render.yaml exists. Deployment is Riyansh's job. Never deploy, never touch
-  hosting accounts, never buy or sign up for anything.
+REPO CONTEXT (fresh start — read carefully):
+- This repo currently contains ONLY documentation: README.md and docs/
+  (DECISION.md, IDEA.md, DEVIN-BRIEFS.md). There is no application code, no
+  backend, no existing tests, no deploy config. A previous scaffold ("Cold
+  Snap Helper") was deliberately removed so the build starts clean from these
+  briefs. Do not resurrect it or assume any of it exists.
+- You create the structure as the chunks specify: static/ for the site
+  (index.html, styles.css, js/ ES modules), tools/ for Node CLI helpers,
+  tests-js/ for Node tests, docs/ for ASSUMPTIONS.md and friends.
+- Frontend-only by default. The only possible server piece is an optional
+  UKHSA cache/proxy in chunk 3; if you build it, keep it tiny and optional,
+  and the site must work fully without it.
+- Plain HTML/CSS/JS, no framework, no build step, no external fonts/CDN.
+- Tests: Node built-in test runner (node --test tests-js/), no network.
+- Deployment is Riyansh's job (Vercel static primary, Render mirror). Never
+  deploy, never touch hosting accounts, never buy or sign up for anything.
 
 NON-NEGOTIABLE RULES:
 1. Deterministic simulation. No Math.random(), Date.now(), or new Date() inside
@@ -95,7 +99,7 @@ NON-NEGOTIABLE RULES:
 11. Copy is plain English a grandparent understands. Flag every factual/health
     claim in the PR description for Riyansh to verify or rewrite.
 
-STOP AND REPORT, rather than improvise, if: existing tests break for reasons you
+STOP AND REPORT, rather than improvise, if: tests break for reasons you
 do not understand; a data source differs from the brief; you need a secret, key,
 account, or payment; the design requires deleting existing functionality; or an
 acceptance test cannot pass without weakening it.
@@ -227,16 +231,14 @@ FILES TO CREATE:
   modelled, including individual health outcomes, real addresses, ambulance
   dispatch, gritting, shelter allocation, and real messaging.
 
-NON-GOALS: no HTML/CSS/UI; no fetching; no changes to app/* or existing tests;
+NON-GOALS: no HTML/CSS/UI; no fetching; no other files beyond those listed;
 no town of 2,000; no gritters/ambulances/shelters; no calibration claims.
 
 ACCEPTANCE — run and paste output in PR:
 - node --test tests-js/
-- python -m pytest -q
 - node tools/sim-summary.mjs
   Quote coldest day, thaw day, peak-need day, both policies' still-unvisited
   results, and runtime.
-- Confirm existing tests still pass unchanged.
 
 REVIEW CHECKLIST FOR RIYANSH — include pre-answered in PR:
 [ ] Can I explain paired A/B fairness and the lag kernel in my own words?
@@ -302,15 +304,15 @@ FILES:
   mode. Browser print only; no PDF library.
 
 - static/index.html
-  Add Day Five section above existing postcode checker. Preserve existing IDs
-  and behaviour. Load Day Five as <script type="module">; existing app.js stays
-  classic. Failure of one must not break the other.
+  Create the page: Day Five journey is the whole product (no other sections
+  to preserve — fresh repo). Load as <script type="module">. If the module
+  fails to load, show a plain-English message, never a blank page.
 
 - static/styles.css
-  Append Day Five styles; do not restyle existing sections beyond necessary
-  harmony. Mobile-first, no horizontal scroll at 360px, tap targets >=44px,
-  readable without zoom. One visual idea: street at dusk, windows cooling blue,
-  warm window = checked-on. No purple gradient/template cards.
+  Create Day Five styles. Mobile-first, no horizontal scroll at 360px, tap
+  targets >=44px, readable without zoom. One visual idea: street at dusk,
+  windows cooling blue, warm window = checked-on. No purple gradient/template
+  cards.
 
 - tests-js/ui-logic.test.mjs
   Pure-logic tests only: A/B delta derivation, timeline marker derivation,
@@ -322,10 +324,9 @@ service worker; no design polish beyond clean, legible, memorable.
 
 ACCEPTANCE:
 - node --test tests-js/
-- python -m pytest -q
-- Manual steps/results in PR: start uvicorn app.main:app; load page; disable
-  network after load; complete full journey offline; existing postcode checker,
-  sample button, and print plan still work with network on.
+- Manual steps/results in PR: serve static/ (e.g. python3 -m http.server);
+  load page; disable network after load; complete full journey offline;
+  print calendar works.
 - A/B numbers match tools/sim-summary.mjs for same seed/plan.
 - 360px check: no horizontal scroll; controls usable; highlighted resident and
   Day Five marker legible.
@@ -335,7 +336,6 @@ REVIEW CHECKLIST FOR RIYANSH:
 [ ] Ten-second test: stranger knows what it is and what to press.
 [ ] Day Five moment is obvious without narration.
 [ ] SAMPLE badge impossible to miss; every number has provenance.
-[ ] Existing Cold Snap flow unbroken.
 [ ] I can explain the product aloud in 60 seconds.
 ```
 
@@ -368,9 +368,12 @@ ARCHITECTURE RULES:
   Open-Meteo through Render/Vercel: shared egress IPs hit Open-Meteo rate limits.
 - Cache forecast per postcode for one hour. On HTTP 429 or network failure, show
   cached data with age or return to SAMPLE; never show a dead-end error screen.
-- UKHSA page JSON may use a caching FastAPI proxy because the page is large and
-  parsing is fragile. If proxy is absent/down, panel shows last-known if available
-  plus official link, labelled unavailable/stale. Simulation never blocks on it.
+- UKHSA page JSON may use a small caching proxy (e.g. a Vercel serverless
+  function) because the page is large and parsing is fragile. There is no
+  existing backend — if a proxy cannot be kept tiny and optional, skip it and
+  ship the link-only/last-known panel. If proxy is absent/down, panel shows
+  last-known if available plus official link, labelled unavailable/stale.
+  Simulation never blocks on it.
 - Frontend API base must be configurable (window.DAYFIVE_API_BASE, default same
   origin) so static Vercel hosting works with optional Render proxy.
 
@@ -414,12 +417,11 @@ OFFICIAL/CONTEXT PANELS:
 FILES:
 - static/js/live/weather-live.js
 - static/js/live/panels.js
-- app/proxy.py and app/main.py wiring only if UKHSA proxy is implemented.
+- api/ukhsa.js (serverless function) only if UKHSA proxy is implemented.
   Proxy response schema: { status: ok|empty|unavailable|out_of_coverage,
   provenance, checkedAt, items, message }. Cache 15–60 min, upstream timeout 5s,
   never raise raw upstream errors to client.
-- tools/build_warm_spaces.py if bundling/pruning warm spaces.
-- tests/test_proxy.py with committed trimmed fixtures; no network.
+- tools/build-warm-spaces.mjs if bundling/pruning warm spaces.
 - tests-js/live.test.mjs for weather mapping, cache/429 behaviour, IMD nation
   handling, UKHSA max-refresh parser, haversine nearest-five, panel states.
 
@@ -435,7 +437,6 @@ storing postcodes, real messaging, new simulation systems.
 
 ACCEPTANCE:
 - node --test tests-js/
-- python -m pytest -q
 - Manual matrix in PR: EN4 8TN live; IV2 3BW Scotland labels; one Welsh postcode;
   invalid postcode; Open-Meteo blocked/429 simulated; proxy killed; all network
   off bundled journey unchanged.
@@ -502,7 +503,6 @@ claims, casualty modelling, new data panels.
 
 ACCEPTANCE:
 - node --test tests-js/
-- python -m pytest -q
 - Replay works offline from bundled data.
 - Every documented window has a citation Riyansh can open.
 - UI says historical weather + modelled households; nowhere says calibration.
@@ -530,7 +530,7 @@ SCOPE:
 - Design pass: one visual idea (street at dusk, windows cooling blue, warm =
   checked-on), type scale, spacing, restrained palette, street canvas as hero.
   Anti-template check: no purple gradient, emoji headings, generic cards, stock
-  hero. Harmonise classic checker below without breaking it.
+  hero.
 - Accessibility: full keyboard journey; visible focus; aria-live metric updates
   polite/throttled; canvas text alternative via real DOM day summary/metrics;
   colour-blind-safe states plus legend/counts; large-text toggle persisted
@@ -548,9 +548,8 @@ SCOPE:
 
 ACCEPTANCE:
 - node --test tests-js/
-- python -m pytest -q
 - Manual matrix: keyboard-only, 360px, large text, reduced motion, offline
-  reload if service worker shipped, classic checker and both print outputs.
+  reload if service worker shipped, print calendar output.
 - No console errors on judge path.
 
 STOP CONDITIONS: design requires engine/UI contract restructuring -> propose
@@ -574,8 +573,8 @@ deploys; Devin does not. Fix only breakage and judge-path friction.
 SCOPE:
 - Failure drills documented with results: all APIs down; Open-Meteo 429; proxy
   down; slow network; invalid postcode; Scottish/Welsh/NI postcode; empty
-  UKHSA/EA states; warm-space data missing; JS module failure leaves classic
-  checker plus plain-English message, not blank page.
+  UKHSA/EA states; warm-space data missing; JS module failure leaves a
+  plain-English message, not a blank page.
 - Determinism audit: grep proof no Math.random/Date.now in sim; same seed/plan
   twice gives identical aggregates; paired A/B baseline immutability after all
   chunks.
@@ -586,7 +585,7 @@ SCOPE:
 - Deploy prep:
   * Vercel static primary: config/rewrites so /, /static/*, JS modules, and
     bundled data return 200; configurable DAYFIVE_API_BASE.
-  * Render mirror/optional proxy: review render.yaml and health check; document
+  * Render mirror/optional proxy: create render.yaml if used; document
     free-tier spin-down.
   * docs/DEPLOY.md: click-by-click runbook for Riyansh, logged-out verification,
     phone verification, rollback/mirror swap, pre-judging check routine.
@@ -599,7 +598,6 @@ features, redesign.
 
 ACCEPTANCE:
 - node --test tests-js/
-- python -m pytest -q
 - Failure-drill matrix complete.
 - Fresh-browser judge path under 60 seconds interaction, no console errors.
 - DEPLOY.md sufficient for Riyansh to deploy without asking Devin anything.

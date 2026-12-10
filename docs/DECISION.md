@@ -2,8 +2,10 @@
 
 **Decision date:** 10 December 2026  
 **Status:** chosen. This supersedes the round-2 recommendation to build the full
-2,000-household town/council simulator. The existing Cold Snap Helper scaffold
-is reused, not deleted.
+2,000-household town/council simulator. (Repo note, 10 Dec evening: the earlier
+Cold Snap Helper scaffold code was removed at Riyansh's direction so the build
+starts clean from these briefs; this repo holds docs only until Devin builds
+chunk 1. See README.md.)
 
 ## The chosen idea, in one sentence
 
@@ -120,8 +122,7 @@ than feature breadth.
 - Printable one-page fridge calendar/escalation ladder.
 - Optional live UK postcode weather, UKHSA alert, and warm-space lookup.
 - December 2022 historical-weather replay with assumptions and limitations.
-- Existing postcode checker/checklist/print logic retained below or integrated
-  where it genuinely helps.
+- Printable calendar/escalation ladder as the take-home artefact (above).
 
 ### Explicitly out of scope
 
@@ -224,9 +225,9 @@ source and fetch time. Every number shown must be labelled **LIVE**,
 The simulation and bundled journey are client-side, so Vercel’s CDN avoids the
 judge-facing cold start that Render’s free tier can produce after inactivity.
 Open-Meteo and postcodes.io are called browser-direct, avoiding shared-IP rate
-limits. Render can host the existing FastAPI checker and an optional UKHSA
-cache/proxy, but every proxy-backed panel must degrade to a labelled
-unavailable state if Render is asleep or down.
+limits. Render can host a mirror and an optional UKHSA cache/proxy, but every
+proxy-backed panel must degrade to a labelled unavailable state if Render is
+asleep or down.
 
 Do not first deploy on freeze weekend. Deploy a preview once the offline core
 works, production by Thursday 17 December, and verify logged-out on a phone.
@@ -303,10 +304,8 @@ person.
 
 The simulation is deterministic, seeded JavaScript running in the browser, so
 the same plan and seed produce the same result and the demo can be rehearsed.
-The existing FastAPI Cold Snap Helper scaffold provides the postcode checker
-and optional proxy endpoints. Data sources include postcodes.io, Open-Meteo,
-UKHSA cold-health alerts, and warm-space data, each with coverage limits
-labelled in the product.
+Data sources include postcodes.io, Open-Meteo, UKHSA cold-health alerts, and
+warm-space data, each with coverage limits labelled in the product.
 
 **AI disclosure:** I designed the product, simulation model, assumptions, data
 choices, and demo. I built it with Devin, an AI coding agent, working from
