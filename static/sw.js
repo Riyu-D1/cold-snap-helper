@@ -1,4 +1,4 @@
-const CACHE_NAME = "dayfive-shell-2026-12-10-final3";
+const CACHE_NAME = "dayfive-shell-2026-12-10-final4";
 const APP_SHELL = [
   "./",
   "./index.html",
