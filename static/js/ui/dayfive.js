@@ -2,6 +2,8 @@ import { runMonteCarlo, defaultPlan, HOUSEHOLD_STATES } from "../sim/engine.js";
 import { generateStreet } from "../sim/street.js";
 import { bundledSampleWeather } from "../sim/weather-scenarios.js";
 import { createStreetRenderer } from "../render/street-canvas.js";
+import { fetchLiveWeatherForPostcode, imdContext } from "../live/weather-live.js";
+import { fetchUkhsaPanel, loadBundledWarmSpaces, nearestWarmSpaces, ukhsaPanelState } from "../live/panels.js";
 import {
   FAILURE_MODE_LABELS,
   buildTimeline,
@@ -38,6 +40,16 @@ const elements = {
   failureList: document.querySelector("#failureList"),
   printRows: document.querySelector("#printRows"),
   printProvenance: document.querySelector("#printProvenance"),
+  postcodeForm: document.querySelector("#postcodeForm"),
+  postcodeInput: document.querySelector("#postcodeInput"),
+  postcodeStatus: document.querySelector("#postcodeStatus"),
+  backToSample: document.querySelector("#backToSample"),
+  contextPanels: document.querySelector("#contextPanels"),
+  weatherPanel: document.querySelector("#weatherPanel"),
+  ukhsaPanel: document.querySelector("#ukhsaPanel"),
+  warmSpacesPanel: document.querySelector("#warmSpacesPanel"),
+  resultsProvenance: document.querySelector("#resultsProvenance"),
+  provenanceDock: document.querySelector(".provenance-dock"),
 };
 
 const street = generateStreet({ seed: `${DEMO_SEED}:street` });
@@ -46,6 +58,8 @@ const renderer = createStreetRenderer(elements.canvas, { street });
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let latest = null;
+let activeWeather = sampleWeather;
+let activePlace = null;
 let currentFrameDay = 0;
 let playTimer = null;
 
@@ -134,7 +148,7 @@ function readPlanFromForm() {
 function policyResult(plan, stopAtThaw) {
   return runMonteCarlo({
     street,
-    weather: sampleWeather,
+    weather: activeWeather,
     plan,
     policy: { stopAtThaw },
     runs: RUN_COUNT,
@@ -216,22 +230,131 @@ function renderCalendar(result, plan) {
       <td>${escapeHtml(row.action)}</td>
     </tr>
   `).join("");
-  elements.printProvenance.textContent = `Provenance: SAMPLE bundled fictional street and weather; MODELLED plan stress test. Plan uses ${capacityCaption(result)}. Generated in the browser; no personal data is stored. In an emergency call 999; for non-emergency medical advice call 111; for power cuts call 105.`;
+  const weatherLabel = result.provenance === "LIVE" ? `LIVE weather for ${result.place}, fetched ${result.fetchedAt}` : "SAMPLE bundled fictional weather";
+  elements.printProvenance.textContent = `Provenance: SAMPLE fictional street; ${weatherLabel}; MODELLED plan stress test. Plan uses ${capacityCaption(result)}. Generated in the browser; no personal data is stored by this app. In an emergency call 999; for non-emergency medical advice call 111; for power cuts call 105.`;
 }
 
 function renderAllResults() {
   const { stop, cont, selected, plan } = latest;
   elements.results.hidden = false;
-  elements.runMeta.textContent = `${RUN_COUNT.toLocaleString("en-GB")} paired runs per policy · seed ${DEMO_SEED} · ${street.householdCount} SAMPLE households · ${capacityCaption(selected)}.`;
+  const weatherProvenance = latest.weather.provenance;
+  elements.runMeta.textContent = `${RUN_COUNT.toLocaleString("en-GB")} paired runs per policy · seed ${DEMO_SEED} · ${street.householdCount} SAMPLE households · ${capacityCaption(selected)} · ${weatherProvenance} weather for ${latest.weather.place}.`;
+  elements.resultsProvenance.textContent = `MODELLED results · ${weatherProvenance} weather`;
+  elements.resultsProvenance.className = `badge badge-modelled`;
   renderComparison(stop, cont);
   renderTimeline(selected);
   renderFailures(selected);
   renderCalendar(selected, plan);
-  elements.dayScrub.max = String(sampleWeather.daily.length - 1);
+  elements.dayScrub.max = String(latest.weather.daily.length - 1);
   elements.dayScrub.disabled = false;
   elements.playPause.disabled = false;
   elements.printButton.disabled = false;
   renderStreetFrame(0);
+}
+
+function formatCacheAge(ms) {
+  if (!Number.isFinite(ms)) return "unknown age";
+  const minutes = Math.round(ms / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} old`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours} hour${hours === 1 ? "" : "s"} ${minutes % 60} minutes old`;
+}
+
+function updateProvenanceDock() {
+  if (activeWeather.provenance === "LIVE") {
+    elements.provenanceDock.innerHTML = `<span class="badge badge-live">LIVE</span> ${escapeHtml(activeWeather.place)}`;
+  } else {
+    elements.provenanceDock.innerHTML = `<span class="badge badge-sample">SAMPLE</span> bundled fictional street`;
+  }
+}
+
+function renderWeatherPanel(place, weather, cacheState, cacheAgeMs) {
+  const imd = imdContext(place);
+  const firstDate = weather.daily[0]?.date || "unknown";
+  const lastDate = weather.daily[weather.daily.length - 1]?.date || "unknown";
+  elements.weatherPanel.innerHTML = `
+    <h3><span class="badge badge-live">LIVE</span> Forecast weather</h3>
+    <p>${escapeHtml(weather.place)}</p>
+    <p>Fetched ${escapeHtml(weather.fetchedAt)} · ${escapeHtml(formatCacheAge(cacheAgeMs))}${cacheState === "live-fetch" ? "" : ` · ${escapeHtml(cacheState.replaceAll("-", " "))}`}</p>
+    <p>Forecast covers ${escapeHtml(formatIsoDate(firstDate))} to ${escapeHtml(formatIsoDate(lastDate))}. Any model output remains a planning stress test, not a forecast of a person.</p>
+    ${Array.isArray(weather.warnings) && weather.warnings.length ? `<p class="small-text">${escapeHtml(weather.warnings.join(" "))}</p>` : ""}
+    <p><span class="badge badge-live">LIVE</span> ${escapeHtml(imd.message)}</p>
+  `;
+}
+
+async function renderUkhsaPanel(place) {
+  elements.ukhsaPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Cold-health alert</h3><p>Checking the optional UKHSA panel…</p>`;
+  const response = place.country === "England" ? await fetchUkhsaPanel() : null;
+  const state = ukhsaPanelState(place, response);
+  const link = state.officialUrl ? `<p><a href="${escapeHtml(state.officialUrl)}" target="_blank" rel="noreferrer">Open the official UKHSA cold-health alert page</a></p>` : "";
+  const meta = state.checkedAt ? `<p class="small-text">Checked ${escapeHtml(state.checkedAt)}${state.refreshDate ? ` · source refreshed ${escapeHtml(state.refreshDate)}` : ""}</p>` : "";
+  elements.ukhsaPanel.innerHTML = `
+    <h3><span class="badge badge-official">OFFICIAL</span> Cold-health alert</h3>
+    <p><strong>${escapeHtml(state.title)}</strong></p>
+    <p>${escapeHtml(state.message)}</p>
+    ${meta}
+    ${link}
+  `;
+}
+
+async function renderWarmSpacesPanel(place) {
+  elements.warmSpacesPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Nearby warm spaces</h3><p>Loading the bundled warm-space extract…</p>`;
+  try {
+    const bundle = await loadBundledWarmSpaces();
+    const nearest = nearestWarmSpaces(bundle.places, place.latitude, place.longitude, 5);
+    if (nearest.length === 0) throw new Error("empty warm-space extract");
+    elements.warmSpacesPanel.innerHTML = `
+      <h3><span class="badge badge-official">OFFICIAL</span> Nearby warm spaces</h3>
+      <ol>
+        ${nearest.map((space) => `<li><strong>${escapeHtml(space.title)}</strong><br>${escapeHtml(space.address)}<br>${space.distanceKm.toFixed(1)} km away · ${escapeHtml(space.hours)}</li>`).join("")}
+      </ol>
+      <p class="small-text">${escapeHtml(bundle.attribution)} Source updated ${escapeHtml(bundle.sourceLastModified || "unknown")}; bundled ${escapeHtml(bundle.bundledAt)}. Hours are shown as text only.</p>
+    `;
+  } catch {
+    elements.warmSpacesPanel.innerHTML = `
+      <h3><span class="badge badge-official">OFFICIAL</span> Nearby warm spaces</h3>
+      <p>The warm-space extract is unavailable. This optional panel does not affect the simulation.</p>
+    `;
+  }
+}
+
+async function renderLivePanels(place, weather, cacheState, cacheAgeMs) {
+  elements.contextPanels.hidden = false;
+  renderWeatherPanel(place, weather, cacheState, cacheAgeMs);
+  await Promise.all([renderUkhsaPanel(place), renderWarmSpacesPanel(place)]);
+}
+
+async function useLivePostcode(event) {
+  event.preventDefault();
+  const postcode = elements.postcodeInput.value;
+  elements.postcodeStatus.textContent = "Looking up the postcode and fetching live weather directly in your browser…";
+  try {
+    const result = await fetchLiveWeatherForPostcode(postcode);
+    activeWeather = result.weather;
+    activePlace = result.place;
+    updateProvenanceDock();
+    elements.backToSample.hidden = false;
+    elements.postcodeStatus.textContent = result.cacheState === "live-fetch"
+      ? `Live weather loaded for ${result.place.postcode}. Running the same plan through it.`
+      : `Using cached live weather for ${result.place.postcode} because a fresh fetch was unavailable. Running the same plan through it.`;
+    renderLivePanels(result.place, result.weather, result.cacheState, result.cacheAgeMs);
+    elements.runButton.click();
+  } catch (error) {
+    elements.postcodeStatus.textContent = error.message || "Live weather could not be loaded. The bundled street still works.";
+    elements.contextPanels.hidden = activeWeather.provenance !== "LIVE";
+  }
+}
+
+function returnToSample() {
+  activeWeather = sampleWeather;
+  activePlace = null;
+  updateProvenanceDock();
+  elements.backToSample.hidden = true;
+  elements.contextPanels.hidden = true;
+  elements.postcodeInput.value = "";
+  elements.postcodeStatus.textContent = "Back to the bundled SAMPLE street and weather.";
+  elements.runButton.click();
 }
 
 function runSimulation(event) {
@@ -252,7 +375,7 @@ function runSimulation(event) {
         cont,
         selected: plan.selectedPolicy === "stop" ? stop : cont,
         plan,
-        weather: sampleWeather,
+        weather: activeWeather,
       };
       elements.statusMessage.textContent = "Results ready. Numbers are modelled stress-test outcomes, not predictions.";
       renderAllResults();
@@ -282,6 +405,9 @@ function init() {
     renderStreetFrame(event.target.value);
   });
   elements.printButton.addEventListener("click", () => window.print());
+  elements.postcodeForm.addEventListener("submit", useLivePostcode);
+  elements.backToSample.addEventListener("click", returnToSample);
+  updateProvenanceDock();
   elements.moduleStatus.hidden = true;
 }
 

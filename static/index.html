@@ -52,6 +52,27 @@
         </div>
       </section>
 
+      <section class="panel live-panel" id="live" aria-labelledby="liveTitle">
+        <div>
+          <p class="section-kicker">Optional · use your postcode</p>
+          <h2 id="liveTitle">Try the same plan in live UK weather.</h2>
+          <p class="plain-note">The bundled street stays the judging path. Live weather is fetched directly by your browser from postcodes.io and Open-Meteo; it is never required and never proxied through the app's host.</p>
+        </div>
+        <form id="postcodeForm" class="postcode-form">
+          <label>UK postcode
+            <input id="postcodeInput" type="text" autocomplete="postal-code" placeholder="EN4 8TN" inputmode="text">
+          </label>
+          <button type="submit" class="secondary">Use live weather</button>
+          <button type="button" id="backToSample" class="secondary" hidden>Back to bundled street</button>
+        </form>
+        <p id="postcodeStatus" class="status-message" role="status" aria-live="polite"></p>
+        <div class="context-panels" id="contextPanels" hidden>
+          <article class="context-card" id="weatherPanel"></article>
+          <article class="context-card" id="ukhsaPanel"></article>
+          <article class="context-card" id="warmSpacesPanel"></article>
+        </div>
+      </section>
+
       <section class="planner-grid" id="planner" aria-labelledby="plannerTitle">
         <div class="panel plan-panel">
           <p class="section-kicker">2 · Build the plan</p>
@@ -150,7 +171,7 @@
             <h2 id="resultsTitle">Does the plan still find her on Day Five?</h2>
             <p id="runMeta" class="plain-note"></p>
           </div>
-          <span class="badge badge-modelled">MODELLED results · SAMPLE weather</span>
+          <span class="badge badge-modelled" id="resultsProvenance">MODELLED results · SAMPLE weather</span>
         </div>
         <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
 

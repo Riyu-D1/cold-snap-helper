@@ -4,10 +4,10 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 
 ## Current state
 
-- Current chunk: 3 — live postcode context with graceful fallbacks.
+- Current chunk: 4 — December 2022 replay, weakest-link loop and honesty panel.
 - Branch: `devin/dayfive-full-build`.
-- App status: offline core complete and tested on desktop GUI plus automated 360px offline smoke test.
-- Next action: implement chunk 3 exactly from `docs/DEVIN-BRIEFS.md`.
+- App status: offline core plus optional live postcode context complete and tested.
+- Next action: implement chunk 4 exactly from `docs/DEVIN-BRIEFS.md`.
 
 ## Process decisions
 
@@ -21,7 +21,7 @@ This file is the session memory. It is updated after every chunk so a fresh sess
 |---|---|---|
 | 1 engine | Complete | `node --test tests-js/`: 10/10 pass; `node tools/sim-summary.mjs --runs 1000`: coldest day 2 (2026-12-16), thaw day 4 (2026-12-18), peak-need day 8 (2026-12-22), Day Five marker day 7; stop-at-thaw highlighted still-unvisited 40.4%, continue-to-Day-Five 6.7%; runtime 169.1 ms for both policies |
 | 2 street UI/offline core | Complete | `node --test tests-js/`: 16/16 pass; `node tools/ui-smoke.mjs`: PASS at 360px, no horizontal scroll, zero external resources, full offline journey after network emulation offline, 2 A/B rows, 12 timeline days, 12 print rows; GUI manually inspected in Chrome; load-to-street 41 ms in smoke test; JS payload about 56 KB transferred |
-| 3 live context | Pending | — |
+| 3 live context | Complete | `node --test tests-js/`: 25/25 pass; `node tools/ui-smoke.mjs`: PASS offline at 360px; browser matrix manually verified EN4 8TN live, IV2 3BW Scotland coverage label, CF10 1AA Wales coverage label, invalid postcode plain-English state, one-click return to SAMPLE; UKHSA parser real-page check returned ok with 9 regions refreshed 2026-12-09T11:59:11Z |
 | 4 replay + honesty panel | Pending | — |
 | 5 design/accessibility | Pending | — |
 | 6 hardening/deploy prep | Pending | — |
@@ -70,6 +70,33 @@ A/B results matched CLI exactly (40.4% stop vs 6.7% continue), scrub to Day 7 wo
 print calendar rows/provenance generated. No console errors observed.
 ```
 
+Chunk 3, 10 Dec 2026:
+
+```text
+node --test tests-js/
+# tests 25
+# pass 25
+# fail 0
+
+node tools/ui-smoke.mjs
+status PASS, 360px, no horizontal scroll, offline journey unchanged
+
+Manual live matrix in Chrome
+EN4 8TN: live forecast loaded and engine rerun successfully
+IV2 3BW: live forecast loaded; UKHSA panel correctly says England-only / not “no alert”
+CF10 1AA: live forecast loaded; Wales gets the same correct coverage state
+invalid input: plain-English postcode error; prior demo remains intact
+proxy killed/static local server: UKHSA panel shows unavailable plus official link
+back to bundled street: one click restores SAMPLE provenance and reruns
+
+Payload/fetch evidence
+postcodes.io response 1,853 bytes; Open-Meteo response 17,234 bytes for EN4 8TN;
+UKHSA upstream page 315,533 bytes; warm-space bundle 1.66 MB lazy-loaded only in live mode.
+Browser made one postcodes.io call plus one Open-Meteo call per uncached postcode.
+Cache: one hour per postcode in localStorage, stale cache labelled after 429/network/postcode failure.
+UKHSA real-page parser check: status ok, 9 regions, refresh 2026-12-09T11:59:11Z.
+```
+
 ## Decisions made
 
 - Node 24/22 do not treat a bare directory argument as a test entry in this repo layout. Added `tests-js/index.js` importing the test modules so the brief's exact command `node --test tests-js/` runs successfully.
@@ -78,14 +105,19 @@ print calendar rows/provenance generated. No console errors observed.
 - The UI always runs both paired policies for comparison; the stop/continue radio chooses which result drives the representative street and fridge calendar.
 - A fixed provenance dock keeps the SAMPLE badge visible while scrolling. A module-loading fallback message remains if JavaScript modules cannot load.
 - Timeline wording uses “modelled needs so far” because demand is cumulative need onset, while “still unvisited” is the unresolved subset.
+- Open-Meteo ensemble freeze probability, UKPN incidents, and EA flood warnings are deliberately cut as optional extras; live postcode weather, UKHSA alert context, and warm spaces are the implemented live layer.
+- Open-Meteo can return an incomplete final forecast day with null temperatures. The mapper truncates at the last complete day and records a visible warning rather than inventing weather. Cache key version bumped to v2 so older untruncated cached payloads are not reused.
+- Warm-space source GeoJSON contained invalid NaN coordinate tokens. The bundling script skips affected records and records a source warning; 9,541 usable records remain in a 1.66 MB pruned bundle.
 
 ## Data/source issues and fallbacks
 
-- None encountered yet.
+- Open-Meteo final forecast day can be null; handled by labelled truncation.
+- Warm spaces GeoJSON is not strict JSON because some records contain NaN coordinates; invalid records are skipped, never silently repaired.
+- UKHSA documented API metric was already known empty and is not used. The page parser now handles small per-region timestamp differences inside the newest nine-region block.
 
 ## Not done / suggested
 
-- Nothing parked yet.
+- Optional Open-Meteo ensemble freeze probability; UKPN live faults; EA flood warnings. These are explicitly cut unless time remains after required work.
 
 ## Resume instructions
 

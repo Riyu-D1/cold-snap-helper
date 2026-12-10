@@ -288,6 +288,41 @@ h3 {
   font-size: 0.82rem;
 }
 
+.live-panel {
+  margin-top: 1rem;
+  background: #0f2c3e;
+}
+
+.postcode-form {
+  display: grid;
+  gap: 0.7rem;
+  align-items: end;
+  margin-top: 1rem;
+}
+
+.context-panels {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+.context-card {
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #0b1d2d;
+}
+
+.context-card h3 {
+  margin-bottom: 0.35rem;
+}
+
+.context-card ul,
+.context-card ol {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
 .planner-grid {
   margin-top: 1rem;
 }
@@ -623,6 +658,14 @@ button:disabled {
   .results-grid,
   .honesty-grid {
     grid-template-columns: 1.15fr 0.85fr;
+  }
+
+  .postcode-form {
+    grid-template-columns: minmax(220px, 1fr) auto auto;
+  }
+
+  .context-panels {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .ab-layout {

@@ -80,7 +80,7 @@ function finiteOrNull(value) {
 }
 
 export function validateWeather(input) {
-  const warnings = [];
+  const warnings = Array.isArray(input?.warnings) ? [...input.warnings] : [];
   if (!input || typeof input !== "object") {
     throw new TypeError("weather must be an object following the Day Five weather contract");
   }
