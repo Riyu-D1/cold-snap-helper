@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PARAMS } from "../static/js/sim/params.js";
 import { generateStreet } from "../static/js/sim/street.js";
 import { bundledSampleWeather, mildWeather, validateWeather } from "../static/js/sim/weather-scenarios.js";
-import { allocateVisits, defaultPlan, runMonteCarlo } from "../static/js/sim/engine.js";
+import { allocateVisits, defaultPlan, processEscalation, runMonteCarlo } from "../static/js/sim/engine.js";
 
 const seed = "dayfive-test";
 const street = generateStreet({ seed: `${seed}:street` });
@@ -145,4 +145,34 @@ test("k) routine visits cannot overlap when requests arrive after nominal slots"
   assert.equal(first.visitedAt, 10.4);
   assert.equal(second.visitedAt, 10.4 + PARAMS.visitDurationHours.value);
   assert.ok(second.visitedAt >= first.visitedAt + PARAMS.visitDurationHours.value);
+});
+
+
+test("l) escalation delayHours are measured from the missed check-in", () => {
+  const episode = {
+    household: { id: "h", phoneReliability: 0, neighbourSupport: 0 },
+    failureModes: [],
+    contactAttempts: 0,
+    contactedAt: null,
+    visitRequestedAt: null,
+  };
+  const failureCounts = Object.fromEntries(["missedReply", "deadBattery", "unavailableNeighbour", "delayedEscalation", "capacity"].map((mode) => [mode, 0]));
+  processEscalation({
+    episode,
+    plan: {
+      escalation: [
+        { channel: "call", delayHours: 2 },
+        { channel: "knock", delayHours: 4 },
+        { channel: "visit", delayHours: 6 },
+      ],
+    },
+    seed: "scan11",
+    runIndex: 0,
+    firstFailureTime: 9,
+    thawEndHour: 999,
+    failureCounts,
+    checkedByDay: Array(20).fill(0),
+  });
+  assert.equal(episode.contactAttempts, 2);
+  assert.equal(episode.visitRequestedAt, 15);
 });

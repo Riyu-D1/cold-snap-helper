@@ -224,10 +224,10 @@ function recordFailure(episode, failureCounts, failureMode) {
   failureCounts[failureMode] += 1;
 }
 
-function processEscalation({ episode, plan, seed, runIndex, firstFailureTime, thawEndHour, failureCounts, checkedByDay }) {
+export function processEscalation({ episode, plan, seed, runIndex, firstFailureTime, thawEndHour, failureCounts, checkedByDay }) {
   let cursor = firstFailureTime;
   for (const step of plan.escalation) {
-    cursor += step.delayHours;
+    cursor = firstFailureTime + step.delayHours;
     if (plan.stopAtThaw && cursor > thawEndHour) return;
     const day = Math.floor(cursor / 24);
     if (step.channel === "visit") {
