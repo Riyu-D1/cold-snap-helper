@@ -37,7 +37,7 @@ test("mobile results are stacked and the delta remains sticky", () => {
 
 test("service worker caches only same-origin app-shell assets", () => {
   const sw = readFileSync(new URL("../static/sw.js", import.meta.url), "utf8");
-  assert.match(sw, /dayfive-shell-2026-12-10-final2/);
+  assert.match(sw, /dayfive-shell-2026-12-10-final3/);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
   assert.doesNotMatch(sw, /open-meteo|postcodes\.io|ukhsa-dashboard/);
   assert.match(sw, /url\.pathname\.startsWith\("\/api\/"\)/);
@@ -61,5 +61,6 @@ test("extra check-ins are rendered as editable controls rather than hidden state
   assert.match(source, /data-extra-hour/);
   assert.match(source, /data-remove-extra/);
   assert.match(source, /extraCheckIns\.addEventListener\("click"/);
+  assert.match(source, /data-added-by-suggestion/);
   assert.doesNotMatch(source, /hiddenCheckIns/);
 });

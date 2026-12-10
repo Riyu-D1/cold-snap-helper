@@ -143,6 +143,7 @@ function readPlanFromForm() {
   const extraCheckIns = [...document.querySelectorAll("[data-extra-check]")].map((row) => ({
     hour: Number(row.querySelector("[data-extra-hour]").value),
     channel: row.querySelector("[data-extra-channel]").value,
+    ...(row.hasAttribute("data-added-by-suggestion") ? { addedBySuggestion: true } : {}),
   }));
   const delay = Number(document.querySelector("#escalationDelay").value);
   const order = document.querySelector("#escalationOrder").value === "knock-call"
@@ -282,7 +283,7 @@ function setSelectValue(selector, value) {
 function renderExtraCheckIns(checkIns) {
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
   elements.extraCheckIns.innerHTML = checkIns.map((check, index) => `
-    <div class="control-row" data-extra-check>
+    <div class="control-row" data-extra-check${check.addedBySuggestion ? ' data-added-by-suggestion="true"' : ""}>
       <label>Extra check ${index + 1}
         <select data-extra-hour>
           ${hours.map((hour) => `<option value="${hour}"${hour === check.hour ? " selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`).join("")}
