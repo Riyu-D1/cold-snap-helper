@@ -64,3 +64,11 @@ test("extra check-ins are rendered as editable controls rather than hidden state
   assert.match(source, /data-added-by-suggestion/);
   assert.doesNotMatch(source, /hiddenCheckIns/);
 });
+
+
+test("hidden attribute wins over display and shell leaves room for provenance dock", () => {
+  const css = readFileSync(new URL("../static/styles.css", import.meta.url), "utf8");
+  assert.match(css, /\[hidden\]\s*\{\s*display: none !important/);
+  assert.match(css, /padding: 1rem 1rem 4\.5rem/);
+  assert.match(css, /padding: 0\.7rem 0\.7rem 4\.5rem/);
+});

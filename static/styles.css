@@ -77,10 +77,14 @@ input:focus-visible {
   top: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .app-shell {
   width: min(1180px, 100%);
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1rem 1rem 4.5rem;
 }
 
 .site-header {
@@ -712,7 +716,7 @@ button:disabled {
 
 @media (max-width: 430px) {
   .app-shell {
-    padding: 0.7rem;
+    padding: 0.7rem 0.7rem 4.5rem;
   }
 
   .control-row {

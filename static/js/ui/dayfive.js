@@ -519,10 +519,6 @@ async function useLivePostcode(event) {
   event.preventDefault();
   const postcode = elements.postcodeInput.value;
   elements.postcodeStatus.textContent = "Looking up the postcode and fetching live weather directly in your browser…";
-  elements.contextPanels.hidden = false;
-  elements.weatherPanel.innerHTML = `<h3><span class="badge badge-live">LIVE</span> Forecast weather</h3><p>Loading live weather…</p>`;
-  elements.ukhsaPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Cold-health alert</h3><p>Alert context will appear here.</p>`;
-  elements.warmSpacesPanel.innerHTML = `<h3><span class="badge badge-official">OFFICIAL</span> Nearby warm spaces</h3><p>Warm-space context will appear here.</p>`;
   try {
     await loadLiveModules();
     const result = await liveWeatherModule.fetchLiveWeatherForPostcode(postcode);
