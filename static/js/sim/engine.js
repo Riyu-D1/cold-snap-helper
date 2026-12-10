@@ -168,13 +168,13 @@ function buildNeedEpisodes(street, weather, seed, runIndex) {
   return { episodes, exposureByDay, hazardByDay };
 }
 
-function expectedNeedOnsetsByDay(street, hazardByDay) {
+function expectedNeedOnsetsByDay(street, hazardByDay, exposureByDay) {
   const dayCount = hazardByDay[0]?.length || 0;
   const expected = Array(dayCount).fill(0);
   for (let index = 0; index < street.households.length; index += 1) {
     const hazardTotal = hazardByDay[index].reduce((sum, value) => sum + value, 0);
     if (hazardTotal <= 0) continue;
-    const exposureTotal = hazardTotal;
+    const exposureTotal = exposureByDay[index].reduce((sum, value) => sum + value, 0);
     const rawProbability = 1 - Math.exp(-PARAMS.baseNeedHazardPerDegreeDay.value * exposureTotal);
     const needProbability = Math.min(PARAMS.maxNeedProbability.value, rawProbability);
     for (let day = 0; day < dayCount; day += 1) {
@@ -397,7 +397,7 @@ export function runMonteCarlo({ street, weather: inputWeather, plan: inputPlan, 
 
   const exposureByDay = coldExposureByDay(street, weather);
   const deterministicHazard = convolveNeedHazard(exposureByDay, dayCount);
-  const expectedOnsets = expectedNeedOnsetsByDay(street, deterministicHazard);
+  const expectedOnsets = expectedNeedOnsetsByDay(street, deterministicHazard, exposureByDay);
   let peakNeedDay = 0;
   for (let day = 1; day < dayCount; day += 1) {
     if (expectedOnsets[day] > expectedOnsets[peakNeedDay]) peakNeedDay = day;
