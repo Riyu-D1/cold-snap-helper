@@ -104,7 +104,19 @@ export function sortedFailureModes(result) {
   return [...result.failureModeRanking].sort((a, b) => b.count - a.count || a.mode.localeCompare(b.mode));
 }
 
+function formatCheckHour(hour) {
+  return `${String(hour).padStart(2, "0")}:00`;
+}
+
+export function describeCheckIns(plan) {
+  return plan.checkIns
+    .map((check) => `${formatCheckHour(check.hour)} by ${check.channel === "knock" ? "neighbour knock" : check.channel}`)
+    .join(" and ");
+}
+
 export function calendarPlanRows(result) {
+  const checkingEndDay = result.plan.stopAtThaw ? result.markers.thawDay : result.markers.dayFiveIndex;
+  const checkDescription = describeCheckIns(result.plan);
   return result.daily.map((day) => {
     const markers = [];
     if (day.day === result.markers.coldestDay) markers.push("coldest day");
@@ -115,11 +127,9 @@ export function calendarPlanRows(result) {
       day: day.day,
       date: formatIsoDate(day.date),
       marker: markers.length ? markers.join(" · ") : "",
-      action: day.day <= result.markers.thawDay
-        ? "Check as planned"
-        : day.day <= result.markers.dayFiveIndex
-          ? "Keep checking — risk can lag behind the thaw"
-          : "Close the loop and note what happened",
+      action: day.day <= checkingEndDay
+        ? `Check at ${checkDescription}. If there is no reply, follow the ladder below.`
+        : "Close the loop and note what happened",
     };
   });
 }

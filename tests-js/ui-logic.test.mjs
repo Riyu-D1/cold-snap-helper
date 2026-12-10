@@ -47,6 +47,17 @@ test("calendar derivation marks thaw and Day Five check-again day in plain Engli
   assert.equal(formatIsoDate("2026-12-16"), "16 Dec");
 });
 
+
+
+test("calendar rows respect stop-at-thaw and print exact check-in times and channels", () => {
+  const rows = calendarPlanRows(stop);
+  const afterThaw = rows[stop.markers.thawDay + 1];
+  assert.equal(afterThaw.action, "Close the loop and note what happened");
+  assert.match(rows[0].action, /09:00 by text/);
+  assert.match(rows[0].action, /18:00 by call/);
+  assert.match(rows[0].action, /follow the ladder below/);
+});
+
 test("failure mode sorting is stable and descending", () => {
   const sorted = sortedFailureModes(cont);
   for (let index = 1; index < sorted.length; index += 1) {

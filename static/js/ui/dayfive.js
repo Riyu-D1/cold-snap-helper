@@ -41,6 +41,7 @@ const elements = {
   timeline: document.querySelector("#timeline"),
   failureList: document.querySelector("#failureList"),
   printRows: document.querySelector("#printRows"),
+  printEscalationSteps: document.querySelector("#printEscalationSteps"),
   printProvenance: document.querySelector("#printProvenance"),
   postcodeForm: document.querySelector("#postcodeForm"),
   postcodeInput: document.querySelector("#postcodeInput"),
@@ -345,6 +346,13 @@ function renderCalendar(result, plan) {
     : result.provenance === "OFFICIAL"
       ? "OFFICIAL ERA5 December 2022 archive weather, bundled for replay"
       : "SAMPLE bundled fictional weather";
+  const channelLabels = { text: "text", call: "call", knock: "ask the nominated neighbour to knock", visit: "arrange a visit" };
+  elements.printEscalationSteps.innerHTML = [
+    ...plan.escalation.map((step) => `<li>If there is still no reply ${escapeHtml(String(step.delayHours))} hours after the missed check-in, ${escapeHtml(channelLabels[step.channel] || step.channel)}.</li>`),
+    "<li>For medical advice that is not an emergency, call NHS 111.</li>",
+    "<li>In an emergency, call 999.</li>",
+    "<li>For a power cut, call 105.</li>",
+  ].join("");
   elements.printProvenance.textContent = `Provenance: SAMPLE fictional street; ${weatherLabel}; MODELLED plan stress test. Plan uses ${capacityCaption(result)}. Generated in the browser; no personal data is stored by this app. In an emergency call 999; for non-emergency medical advice call 111; for power cuts call 105.`;
 }
 
