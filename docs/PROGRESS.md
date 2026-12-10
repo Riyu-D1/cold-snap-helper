@@ -118,7 +118,7 @@ replay timelineDays 21, printRows 21, hasWeakestLink true, improvementShown true
 Replay evidence:
 - Bundled ERA5/Open-Meteo archive for a London reference point covers 2022-12-05 through 2022-12-25.
 - Modelled markers: coldest 2022-12-16; thaw 2022-12-19; peak need 2022-12-20; Day Five 2022-12-21.
-- Default-plan paired replay: Mrs A still unvisited on Day Five 149/756 (19.7%) when stopping at thaw versus 51/756 (6.7%) when continuing to Day Five.
+- Default-plan paired replay: Mrs A still unvisited on Day Five 148/756 (19.6%) when stopping at thaw versus 51/756 (6.7%) when continuing to Day Five.
 - Weakest-link rule: top failure `missedReply`; first text became a call. Still unvisited moved 51/756 to 50/756 (6.7% to 6.6%). This small honest effect is documented rather than hidden.
 - Documented windows have citations in docs/REPLAY.md: NHS England Level 3 alert (9–16 Dec) and Met Office extension/ice/transition (18–19 Dec).
 
@@ -147,7 +147,7 @@ offline service-worker reload PASS
 ```
 
 Payload report, uncompressed local files:
-- Initial core app shell: 110,145 bytes (HTML, CSS, core UI/renderer/simulation modules).
+- Initial core app shell: 116,412 bytes (HTML, CSS, core UI/renderer/simulation modules).
 - December 2022 replay data: 52,421 bytes, dynamically imported only for replay.
 - Live weather/panel modules: 14,132 bytes, dynamically imported only for live postcode mode.
 - Warm-space bundle: 1,739,314 bytes, lazy-loaded only for live postcode mode.
@@ -255,7 +255,7 @@ Overall: PASS — 12/12 drills passed.
 
 Feature freeze and parameter freeze:
 - Feature freeze is now in force for the hackathon submission. No new app features are being added.
-- `PARAMS_VERSION` remains `2026-12-10-params-v1`; no simulation parameter values were retuned after replay numbers were recorded.
+- `PARAMS_VERSION` remains `2026-12-10.chunk1`; no simulation parameter values were retuned after replay numbers were recorded.
 - `docs/REPLAY.md` carries the parameter-freeze log and the exact fresh-run numbers quoted by the UI and claims audit.
 
 Submission-pack work completed:
@@ -267,6 +267,11 @@ Submission-pack work completed:
 
 Final integrated pull request:
 - <https://github.com/Riyu-D1/cold-snap-helper/pull/1>
+
+Post-review correctness update, 10 Dec 2026:
+- Devin Review found 8 concrete defects in the first integrated PR. All 8 were fixed in separate commits and triaged as resolved on the PR: Vercel `/index.html` precache routing, routine-visit overlap, escalation delay semantics, escalation/scheduled-check ordering, printed-calendar contradiction, service-worker caching of `/api/`, weakest-link form syncing, and truncated Day Five horizons.
+- Full tests after those fixes: `node --test tests-js/` 50/50 pass.
+- The December 2022 replay numbers changed slightly because the engine now models visit capacity and escalation timing correctly. Current fresh-run numbers are 148/756 (19.6%) stop versus 51/756 (6.7%) continue; `docs/REPLAY.md` and `docs/CLAIMS.md` are the authoritative current claims.
 
 Final definition-of-done status:
 - All 7 chunks complete: PASS.

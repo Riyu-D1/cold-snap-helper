@@ -38,9 +38,9 @@ Default-plan replay outcomes:
 | Measure | Stop checks at thaw | Continue checks to Day Five |
 |---|---:|---:|
 | Household-level need episode rate | 74.2% | 74.2% |
-| Found within 24 hours | 47.3% | 59.0% |
+| Found within 24 hours | 47.6% | 59.3% |
 | Mrs A need episodes | 756 of 1,000 | 756 of 1,000 |
-| Mrs A still unvisited on Day Five | 149 of 756 (19.7%) | 51 of 756 (6.7%) |
+| Mrs A still unvisited on Day Five | 148 of 756 (19.6%) | 51 of 756 (6.7%) |
 
 These are modelled planning outcomes. The paired design means weather and household streams are held constant where possible; only the checking policy changes.
 
@@ -51,7 +51,7 @@ The top ranked failure mode in the default continue-to-Day-Five replay was `miss
 Result for Mrs A:
 
 - Still unvisited on Day Five moved from 51 of 756 need episodes (6.7%) to 50 of 756 (6.6%).
-- Found within 24 hours moved from 59.0% to 59.0% at one decimal place; the unrounded increase was about 0.022 percentage points.
+- Found within 24 hours moved from 59.3% to 59.3% at one decimal place; the unrounded increase was about 0.003 percentage points.
 
 The small effect is reported rather than hidden. It shows that a plausible contact improvement does not magically solve the modelled problem; timing, escalation, and capacity still matter.
 
@@ -68,4 +68,5 @@ The small effect is reported rather than hidden. It shows that a plausible conta
 
 - Parameters were frozen before the replay analysis at `PARAMS_VERSION = 2026-12-10.chunk1` with the parameter register in `static/js/sim/params.js` and the readable mirror in `docs/ASSUMPTIONS.md`.
 - No lag weights, vulnerability weights, failure probabilities, capacity values, thaw threshold, or outcome labels were changed after replay results were inspected.
-- One engine semantics correction was made during chunk 4 before final replay numbers were generated: the continue-to-Day-Five policy now explicitly extends checking to the computed Day Five index for the active weather horizon. This is a policy definition correction, not a parameter retune. All replay numbers above were generated after that correction.
+- One engine semantics correction was made during chunk 4 before final replay numbers were generated: the continue-to-Day-Five policy now explicitly extends checking to the computed Day Five index for the active weather horizon. This is a policy definition correction, not a parameter retune.
+- During PR review, four engine/UI correctness fixes were made without changing parameter values: routine visits are spaced by finish time; escalation delays are measured from the missed check-in; escalation is interleaved chronologically with scheduled check-ins; and truncated weather no longer relabels its final day as Day Five. The replay numbers above were regenerated after those fixes and are the current quoted numbers.

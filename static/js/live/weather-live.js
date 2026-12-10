@@ -1,3 +1,4 @@
+import { validateWeather } from "../sim/weather-scenarios.js";
 const POSTCODE_PATTERN = /^[A-Z]{1,2}[0-9][0-9A-Z]?\s*[0-9][A-Z]{2}$/;
 const CACHE_PREFIX = "dayfive-weather-v2:";
 export const WEATHER_CACHE_MS = 60 * 60 * 1000;
@@ -22,6 +23,7 @@ export function readWeatherCache(storage, postcode) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !parsed.weather || !Number.isFinite(parsed.savedAtMs)) return null;
+    validateWeather(parsed.weather);
     return parsed;
   } catch {
     return null;

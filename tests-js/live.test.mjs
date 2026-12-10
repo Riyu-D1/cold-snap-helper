@@ -8,6 +8,7 @@ import {
   mapOpenMeteoToWeather,
   normalisePostcode,
   openMeteoUrl,
+  weatherCacheKey,
 } from "../static/js/live/weather-live.js";
 import {
   haversineKm,
@@ -117,6 +118,27 @@ test("cache and 429 behaviour: fresh cache wins; stale cache is labelled after r
     nowMs: now + WEATHER_CACHE_MS + 2,
   });
   assert.equal(postcodeDown.cacheState, "stale-after-postcode-error");
+});
+
+
+test("corrupt cached weather is rejected instead of crashing the planner", async () => {
+  const storage = memoryStorage();
+  const now = 1_800_000_000_000;
+  storage.setItem(weatherCacheKey("EN4 8TN"), JSON.stringify({
+    savedAtMs: now,
+    weather: {
+      provenance: "LIVE",
+      daily: [{ date: "2026-12-10", tempMinC: null, tempMaxC: 2 }],
+      hourly: [{ t: "2026-12-10T00:00", tempC: 0 }],
+    },
+  }));
+  const fetcher = async (url) => {
+    if (url.includes("postcodes.io")) return jsonResponse({ result: placeResult });
+    return jsonResponse(openMeteoBody());
+  };
+  const result = await fetchLiveWeatherForPostcode("EN4 8TN", { fetcher, storage, nowMs: now + 1 });
+  assert.equal(result.cacheState, "live-fetch");
+  assert.equal(result.weather.provenance, "LIVE");
 });
 
 test("invalid postcode and uncached rate limit produce plain errors, never silent data", async () => {
