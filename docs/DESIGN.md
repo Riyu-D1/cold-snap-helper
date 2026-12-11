@@ -32,7 +32,7 @@ No purple. No blue accent. No general gradients. The single permitted glow is a 
 
 ## Typography
 
-Self-hosted SIL OFL fonts live in `static/fonts/`; licence texts are beside the `.woff2` files. No Google Fonts or external font CDN is used at runtime.
+Self-hosted SIL OFL fonts live in `static/fonts/`; licence texts are beside the `.woff2` files. The files are browser subsets covering Basic Latin, Latin-1, and the punctuation/symbols used by the product, reducing first-load cost while remaining fully offline. No Google Fonts or external font CDN is used at runtime.
 
 - Geist Sans: display and body. Display headings use weight 600, tight negative tracking, and line-height around 1.0–1.1. Body is 16px/1.5.
 - Geist Mono: labels, eyebrows, buttons, timestamps, provenance chips, table metadata. Usually uppercase 11–12px with `0.08em` tracking.

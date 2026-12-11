@@ -48,10 +48,11 @@ The December 2022 mode is a **weather replay with modelled households**. It uses
 ## Technical design
 
 - Plain HTML/CSS/JavaScript ES modules.
-- Canvas 2D street renderer with DOM text alternatives.
+- Dark-first editorial design system documented in [`docs/DESIGN.md`](docs/DESIGN.md): exact colour tokens, self-hosted Geist Sans/Geist Mono/Doto fonts, hairline surfaces, and motion only where it explains state.
+- Canvas 2D night-street renderer with deterministic frost, minimal architectural houses, amber checked windows, and DOM text alternatives.
 - Deterministic seeded Monte Carlo engine; no `Math.random()`, `Date.now()`, or `new Date()` in `static/js/sim/`.
 - Paired/common random-number streams for fair A/B comparison.
-- Service worker caches only same-origin app-shell/static data. It does not cache cross-origin live weather as fresh data.
+- Service worker caches only same-origin app-shell/static data, including the local fonts. It does not cache cross-origin live weather as fresh data.
 - postcodes.io and Open-Meteo are fetched directly from the browser, never proxied through the app host.
 - Optional `/api/ukhsa` is a tiny Vercel serverless cache/proxy for the UKHSA public dashboard page only.
 
@@ -70,7 +71,7 @@ Current evidence is in [`docs/PROGRESS.md`](docs/PROGRESS.md). The claims audit 
 
 ## Screenshots
 
-Eleven captioned Devpost gallery screenshots are in [`docs/screenshots/`](docs/screenshots/) and indexed in [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md). Recapture with:
+Thirteen captioned screens are each captured at desktop (1440px) and phone (400px) widths in [`docs/screenshots/`](docs/screenshots/) and indexed in [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md). The regenerated 1280×720 Devpost thumbnail is included. Recapture with:
 
 ```sh
 PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/capture-screenshots.mjs
@@ -86,6 +87,7 @@ PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/capture-screenshot
 | `tools/` | Simulation summary, browser smoke test, screenshots, claims audit, failure drills, data builders |
 | `docs/DEPLOY.md` | Click-by-click deployment runbook for Riyansh |
 | `docs/ASSUMPTIONS.md` | Parameter register in readable form |
+| `docs/DESIGN.md` | Redesign tokens, typography, street language, motion, and print rules |
 | `docs/REPLAY.md` | December 2022 replay method, citations, numbers, limits |
 | `docs/PROGRESS.md` | Build log and test evidence |
 | `docs/DECISION.md` | Original decision record; wins where old docs conflict |

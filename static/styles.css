@@ -16,16 +16,8 @@
 
 @font-face {
   font-family: "Geist Mono";
-  src: url("./fonts/geist-mono-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Geist Mono";
   src: url("./fonts/geist-mono-latin-500-normal.woff2") format("woff2");
-  font-weight: 500;
+  font-weight: 400 500;
   font-style: normal;
   font-display: swap;
 }
@@ -223,10 +215,10 @@ h3 {
 }
 
 h1 {
-  max-width: 1040px;
+  max-width: 1120px;
   margin-inline: auto;
   margin-bottom: 1.25rem;
-  font-size: clamp(2.75rem, 10.5vw, 7.4rem);
+  font-size: clamp(2.75rem, 8vw, 6.2rem);
   line-height: 0.96;
   letter-spacing: -0.055em;
 }
@@ -314,7 +306,7 @@ figcaption,
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding: clamp(3rem, 8vw, 6.5rem) 0 0;
+  padding: clamp(2.4rem, 6vw, 4.5rem) 0 0;
 }
 
 .hero-panel::before {
@@ -329,7 +321,7 @@ figcaption,
 .hero-copy {
   max-width: 1060px;
   margin: 0 auto;
-  padding: 0 0 clamp(2.2rem, 6vw, 4rem);
+  padding: 0 0 clamp(1.6rem, 4vw, 2.6rem);
   text-align: center;
 }
 
@@ -392,6 +384,28 @@ figcaption,
 
 .hero-street {
   position: relative;
+}
+
+.street-intro {
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: minmax(220px, 0.75fr) minmax(260px, 1fr);
+  align-items: end;
+  padding: 0.4rem 0.35rem 0.85rem;
+}
+
+.street-intro h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.street-intro p {
+  margin: 0;
+}
+
+.street-intro .plain-note {
+  grid-column: 2;
+  font-size: 0.92rem;
 }
 
 #streetCanvas {
@@ -910,7 +924,24 @@ button:disabled {
 .context-panels {
   display: grid;
   gap: 0.7rem;
+  align-items: start;
   margin-top: 1rem;
+}
+
+
+.temp-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.3rem;
+  margin: 0.9rem 0;
+}
+
+.temp-strip > div {
+  min-width: 6.5rem;
+}
+
+.temp-strip .dot-number {
+  font-size: 2.15rem;
 }
 
 .context-card {
@@ -1023,7 +1054,26 @@ button:disabled {
   }
 
   .header-nav {
+    width: 100%;
+    flex-wrap: nowrap;
     justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .header-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .header-nav a,
+  .text-size-toggle {
+    flex: 0 0 auto;
+    padding-inline: 0.55rem;
+    font-size: 0.58rem;
+  }
+
+  .header-nav {
+    gap: 0.2rem;
   }
 
   .hero-panel {
@@ -1064,8 +1114,13 @@ button:disabled {
   }
 
   .control-row,
-  .ab-streets {
+  .ab-streets,
+  .street-intro {
     grid-template-columns: 1fr;
+  }
+
+  .street-intro .plain-note {
+    grid-column: auto;
   }
 
   .table-wrap {
@@ -1156,6 +1211,19 @@ button:disabled {
   }
 }
 
+
+@media (max-width: 719px) {
+  .provenance-dock {
+    position: static;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    margin: 0 auto 1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 @media print {
   :root {
     color-scheme: light;
@@ -1212,15 +1280,16 @@ button:disabled {
 
   .print-blanks p {
     margin: 0;
-    border-bottom: 1px solid #555;
+    border-bottom: 1px solid rgba(0,0,0,0.58);
     padding-bottom: 0.04in;
   }
 
   .print-calendar table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
     margin-bottom: 0.08in;
-    font-size: 8.4pt;
+    font-size: 8.2pt;
   }
 
   .print-calendar th {
@@ -1232,7 +1301,7 @@ button:disabled {
   .print-calendar td {
     padding: 0.032in 0.04in;
     border: 0;
-    border-bottom: 0.8px solid #444;
+    border-bottom: 0.8px solid rgba(0,0,0,0.48);
     text-align: left;
     vertical-align: top;
   }
@@ -1242,11 +1311,34 @@ button:disabled {
     border-bottom: 1.4px solid black;
   }
 
+  .print-calendar th:first-child {
+    width: 0.82in;
+  }
+
+  .print-calendar th:nth-child(2) {
+    width: 1.55in;
+  }
+
   .print-calendar td:first-child {
-    width: 0.95in;
     font-family: "Doto", "Geist Mono", monospace;
     font-size: 8.8pt;
     white-space: nowrap;
+  }
+
+  .print-calendar td:nth-child(2) {
+    font-family: "Geist Mono", monospace;
+    font-size: 7.2pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .print-calendar td:nth-child(3) {
+    font-size: 8.2pt;
+  }
+
+  .print-calendar .ladder li::marker {
+    font-family: "Doto", "Geist Mono", monospace;
+    font-size: 1.15em;
   }
 
   .print-calendar .ladder {

@@ -196,6 +196,56 @@ function policyResult(plan, stopAtThaw) {
   });
 }
 
+function workerPolicyResult(plan, stopAtThaw) {
+  return new Promise((resolve, reject) => {
+    let worker;
+    try {
+      worker = new Worker(new URL("./simulation-worker.js", import.meta.url), { type: "module" });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      worker.terminate();
+      reject(new Error("simulation worker timed out"));
+    }, 15000);
+    worker.addEventListener("message", (event) => {
+      window.clearTimeout(timeout);
+      worker.terminate();
+      if (event.data.error) reject(new Error(event.data.error));
+      else resolve(event.data.result);
+    }, { once: true });
+    worker.addEventListener("error", () => {
+      window.clearTimeout(timeout);
+      worker.terminate();
+      reject(new Error("simulation worker failed"));
+    }, { once: true });
+    worker.postMessage({
+      weather: activeWeather,
+      plan,
+      stopAtThaw,
+      runs: RUN_COUNT,
+      seed: DEMO_SEED,
+      streetSeed: `${DEMO_SEED}:street`,
+    });
+  });
+}
+
+async function pairedPolicyResults(plan) {
+  if (!window.Worker) return [policyResult(plan, true), policyResult(plan, false)];
+  try {
+    const results = await Promise.all([
+      workerPolicyResult(plan, true),
+      workerPolicyResult(plan, false),
+    ]);
+    window.__parallelSimulation = true;
+    return results;
+  } catch (error) {
+    window.__parallelSimulation = `fallback: ${error.message}`;
+    return [policyResult(plan, true), policyResult(plan, false)];
+  }
+}
+
 
 function animatePercentText(element) {
   if (!element || reducedMotion) return;
@@ -366,13 +416,13 @@ function syncPlanToForm(plan) {
   if (order === "call-knock" || order === "knock-call") document.querySelector("#escalationOrder").value = order;
 }
 
-function applySuggestionAndRerun() {
+async function applySuggestionAndRerun() {
   if (!latest?.suggestion?.change) return;
   const before = latest.selected;
   const improvedPlan = applyWeakestLinkChange(latest.plan, latest.suggestion.change);
   syncPlanToForm(improvedPlan);
-  const stop = policyResult(improvedPlan, true);
-  const cont = policyResult(improvedPlan, false);
+  elements.statusMessage.textContent = "Re-running the same seeded freeze with the suggested change…";
+  const [stop, cont] = await pairedPolicyResults(improvedPlan);
   const improvedSelected = improvedPlan.selectedPolicy === "stop" ? stop : cont;
   latest = {
     stop,
@@ -514,11 +564,21 @@ function renderWeatherPanel(place, weather, cacheState, cacheAgeMs) {
   const imd = liveWeatherModule.imdContext(place);
   const firstDate = weather.daily[0]?.date || "unknown";
   const lastDate = weather.daily[weather.daily.length - 1]?.date || "unknown";
+  const finiteDaily = weather.daily.filter((day) => Number.isFinite(day.tempMinC) && Number.isFinite(day.tempMaxC));
+  const coldest = finiteDaily.reduce((lowest, day) => (day.tempMinC < lowest.tempMinC ? day : lowest), finiteDaily[0] || null);
+  const mildest = finiteDaily.reduce((warmest, day) => (day.tempMaxC > warmest.tempMaxC ? day : warmest), finiteDaily[0] || null);
+  const temperatureStrip = coldest && mildest ? `
+    <div class="temp-strip" aria-label="Forecast temperature range">
+      <div><span class="dot-number">${coldest.tempMinC.toFixed(1)}°</span><span class="metric-label">coldest night ${escapeHtml(formatIsoDate(coldest.date))}</span></div>
+      <div><span class="dot-number">${mildest.tempMaxC.toFixed(1)}°</span><span class="metric-label">mildest day ${escapeHtml(formatIsoDate(mildest.date))}</span></div>
+    </div>
+  ` : "";
   elements.weatherPanel.innerHTML = `
     <h3><span class="badge badge-live">LIVE</span> Forecast weather</h3>
     <p>${escapeHtml(weather.place)}</p>
     <p>Fetched ${escapeHtml(weather.fetchedAt)} · ${escapeHtml(formatCacheAge(cacheAgeMs))}${cacheState === "live-fetch" ? "" : ` · ${escapeHtml(cacheState.replaceAll("-", " "))}`}</p>
     <p>Forecast covers ${escapeHtml(formatIsoDate(firstDate))} to ${escapeHtml(formatIsoDate(lastDate))}. Any model output remains a planning stress test, not a forecast of a person.</p>
+    ${temperatureStrip}
     ${Array.isArray(weather.warnings) && weather.warnings.length ? `<p class="small-text">${escapeHtml(weather.warnings.join(" "))}</p>` : ""}
     <p><span class="badge badge-live">LIVE</span> ${escapeHtml(imd.message)}</p>
   `;
@@ -610,10 +670,11 @@ function runSimulation(event) {
   elements.results.hidden = false;
   const stopRunCounter = startRunCounter();
 
-  window.setTimeout(() => {
+  window.setTimeout(async () => {
     try {
-      const stop = policyResult(plan, true);
-      const cont = policyResult(plan, false);
+      const simulationStarted = performance.now();
+      const [stop, cont] = await pairedPolicyResults(plan);
+      window.__simulationMs = performance.now() - simulationStarted;
       latest = {
         stop,
         cont,
