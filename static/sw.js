@@ -1,8 +1,13 @@
-const CACHE_NAME = "dayfive-shell-2026-12-10-final4";
+const CACHE_NAME = "dayfive-shell-2026-12-11-redesign1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./fonts/doto-latin-700-normal.woff2",
+  "./fonts/geist-mono-latin-400-normal.woff2",
+  "./fonts/geist-mono-latin-500-normal.woff2",
+  "./fonts/geist-sans-latin-400-normal.woff2",
+  "./fonts/geist-sans-latin-600-normal.woff2",
   "./js/config.js",
   "./js/data/dec2022-archive.js",
   "./js/data/warm-spaces.js",
