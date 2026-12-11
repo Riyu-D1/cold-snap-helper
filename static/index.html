@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="data:,">
+  <link rel="icon" href="data:,">
   <meta name="description" content="Freeze one fictional street 1,000 times and test whether a check-in plan still finds Mrs A on Day Five.">
   <title>Day Five: The Street That Freezes</title>
   <link rel="stylesheet" href="./styles.css">
@@ -15,17 +15,12 @@
   <link rel="modulepreload" href="./js/sim/rng.js">
   <link rel="modulepreload" href="./js/sim/street.js">
   <link rel="modulepreload" href="./js/sim/weather-scenarios.js">
-
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the planner</a>
   <div class="app-shell" id="appShell">
     <header class="site-header">
-      <div>
-        <p class="eyebrow"><span class="badge badge-sample">SAMPLE</span> bundled fictional street · offline first</p>
-        <h1>Day Five: The Street That Freezes</h1>
-        <p class="pitch">Build a check-in plan for Mrs A, freeze this street 1,000 times, and see whether anyone still knocks after the ice has melted.</p>
-      </div>
+      <a class="brand" href="#main" aria-label="Day Five home">DAY FIVE</a>
       <nav class="header-nav" aria-label="Page sections">
         <a href="#planner">Plan</a>
         <a href="#results">Results</a>
@@ -37,17 +32,26 @@
     <main id="main">
       <section class="hero-panel" aria-labelledby="streetTitle">
         <div class="hero-copy">
-          <p class="section-kicker">1 · Meet the street</p>
-          <h2 id="streetTitle">Mrs A’s window is the one that matters.</h2>
-          <p id="residentSummary">Mrs A is 82, lives alone, uses a walking frame, and has one neighbour who usually helps. This is a fictional SAMPLE resident, not a real person or address.</p>
-          <p class="plain-note">The ice usually gets the attention. The danger can arrive days later, when the checking has stopped.</p>
+          <p class="eyebrow"><span class="badge badge-sample">SAMPLE</span> HACKSTEAD WINTERFEST — WINTER EMERGENCY SERVICES</p>
+          <h1>The ice melts on Tuesday. She still needs someone to knock on Friday.</h1>
+          <p class="pitch">Build a check-in plan for Mrs A, freeze this street 1,000 times, and see whether anyone still knocks after the ice has melted.</p>
+          <div class="hero-metrics" aria-label="Core simulation facts">
+            <div><span class="dot-number">1,000</span><span class="metric-label">seeded freezes</span></div>
+            <div><span class="dot-number">DAY 5</span><span class="metric-label">lagged check again day</span></div>
+          </div>
+          <a class="primary hero-cta" href="#planner">Build the check-in plan</a>
         </div>
-        <div class="street-card">
+        <div class="street-card hero-street">
+          <div class="street-intro">
+            <h2 id="streetTitle">Mrs A’s window is the one that matters.</h2>
+            <p id="residentSummary">Mrs A is 82, lives alone, uses a walking frame, and has one neighbour who usually helps. This is a fictional SAMPLE resident, not a real person or address.</p>
+            <p class="plain-note">The ice usually gets the attention. The danger can arrive days later, when the checking has stopped.</p>
+          </div>
           <div id="moduleStatus" class="module-status">Loading the offline planner. If this message stays on screen, the browser could not load the JavaScript modules; no personal data has been sent anywhere.</div>
           <canvas id="streetCanvas" aria-describedby="canvasAlt legendText"></canvas>
           <p id="canvasAlt" class="sr-only">A fictional street of 48 households. Mrs A is highlighted. Household states are also listed below the canvas as text.</p>
           <div class="legend" id="legendText" aria-label="Street state legend">
-            <span><i class="legend-swatch swatch-ok"></i> cool: no known need</span>
+            <span><i class="legend-swatch swatch-ok"></i> dark: no known need</span>
             <span><i class="legend-swatch swatch-need"></i> ! needs a check</span>
             <span><i class="legend-swatch swatch-queued"></i> q visit queued</span>
             <span><i class="legend-swatch swatch-visited"></i> ✓ visited</span>
@@ -62,41 +66,6 @@
           <p id="stateText" class="state-text">Run the simulation to see the street change day by day.</p>
           <p id="stateLive" class="sr-only" role="status" aria-live="polite"></p>
         </div>
-      </section>
-
-      <section class="panel live-panel" id="live" aria-labelledby="liveTitle">
-        <div>
-          <p class="section-kicker">Optional · use your postcode</p>
-          <h2 id="liveTitle">Try the same plan in live UK weather.</h2>
-          <p class="plain-note">The bundled street stays the judging path. Live weather is fetched directly by your browser from postcodes.io and Open-Meteo; it is never required and never proxied through the app's host.</p>
-        </div>
-        <form id="postcodeForm" class="postcode-form">
-          <label>UK postcode
-            <input id="postcodeInput" type="text" autocomplete="postal-code" placeholder="EN4 8TN" inputmode="text">
-          </label>
-          <button type="submit" class="secondary">Use live weather</button>
-          <button type="button" id="backToSample" class="secondary" hidden>Back to bundled street</button>
-        </form>
-        <p id="postcodeStatus" class="status-message" role="status" aria-live="polite"></p>
-        <div class="context-panels" id="contextPanels" hidden>
-          <article class="context-card" id="weatherPanel"></article>
-          <article class="context-card" id="ukhsaPanel"></article>
-          <article class="context-card" id="warmSpacesPanel"></article>
-        </div>
-      </section>
-
-
-      <section class="panel replay-panel" id="replay" aria-labelledby="replayTitle">
-        <div>
-          <p class="section-kicker">Optional · December 2022 weather replay</p>
-          <h2 id="replayTitle">Run the same street through a real past freeze.</h2>
-          <p class="plain-note">Historical ERA5 weather from a London reference point drives the same fictional households and plan. This is a weather replay with modelled households, not evidence about what happened to any real person.</p>
-        </div>
-        <div class="action-row">
-          <button type="button" id="replayButton" class="secondary">Run December 2022 replay</button>
-          <button type="button" id="replayBackButton" class="secondary" hidden>Back to bundled street</button>
-        </div>
-        <div id="replayPanel" class="context-card" hidden></div>
       </section>
 
       <section class="planner-grid" id="planner" aria-labelledby="plannerTitle">
@@ -202,6 +171,19 @@
         </div>
         <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
 
+        <div class="ab-streets" aria-label="Paired street comparison">
+          <figure class="policy-street">
+            <figcaption>STOP AT THAW</figcaption>
+            <canvas id="stopStreetCanvas" aria-describedby="stopCanvasAlt"></canvas>
+            <p id="stopCanvasAlt" class="sr-only">Representative paired street when checking stops at the thaw.</p>
+          </figure>
+          <figure class="policy-street">
+            <figcaption>CONTINUE TO DAY FIVE</figcaption>
+            <canvas id="continueStreetCanvas" aria-describedby="continueCanvasAlt"></canvas>
+            <p id="continueCanvasAlt" class="sr-only">Representative paired street when checking continues to Day Five.</p>
+          </figure>
+        </div>
+
         <div class="ab-layout">
           <div class="table-wrap">
             <table class="results-table">
@@ -232,6 +214,40 @@
             <div class="weakest-link" id="weakestLink" aria-live="polite"></div>
           </section>
         </div>
+      </section>
+
+      <section class="panel live-panel" id="live" aria-labelledby="liveTitle">
+        <div>
+          <p class="section-kicker">Optional · use your postcode</p>
+          <h2 id="liveTitle">Try the same plan in live UK weather.</h2>
+          <p class="plain-note">The bundled street stays the judging path. Live weather is fetched directly by your browser from postcodes.io and Open-Meteo; it is never required and never proxied through the app's host.</p>
+        </div>
+        <form id="postcodeForm" class="postcode-form">
+          <label>UK postcode
+            <input id="postcodeInput" type="text" autocomplete="postal-code" placeholder="EN4 8TN" inputmode="text">
+          </label>
+          <button type="submit" class="secondary">Use live weather</button>
+          <button type="button" id="backToSample" class="secondary" hidden>Back to bundled street</button>
+        </form>
+        <p id="postcodeStatus" class="status-message" role="status" aria-live="polite"></p>
+        <div class="context-panels" id="contextPanels" hidden>
+          <article class="context-card" id="weatherPanel"></article>
+          <article class="context-card" id="ukhsaPanel"></article>
+          <article class="context-card" id="warmSpacesPanel"></article>
+        </div>
+      </section>
+
+      <section class="panel replay-panel" id="replay" aria-labelledby="replayTitle">
+        <div>
+          <p class="section-kicker">Optional · December 2022 weather replay</p>
+          <h2 id="replayTitle">Run the same street through a real past freeze.</h2>
+          <p class="plain-note">Historical ERA5 weather from a London reference point drives the same fictional households and plan. This is a weather replay with modelled households, not evidence about what happened to any real person.</p>
+        </div>
+        <div class="action-row">
+          <button type="button" id="replayButton" class="secondary">Run December 2022 replay</button>
+          <button type="button" id="replayBackButton" class="secondary" hidden>Back to bundled street</button>
+        </div>
+        <div id="replayPanel" class="context-card" hidden></div>
       </section>
 
       <section class="panel honesty-panel" id="honesty" aria-labelledby="honestyTitle">

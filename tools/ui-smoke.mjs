@@ -87,7 +87,7 @@ async function pressKey(client, key, code, keyCode) {
 async function main() {
   rmSync("/tmp/dayfive-ui-smoke-profile", { recursive: true, force: true });
   const failures = [];
-  const server = spawn("python3", ["-m", "http.server", String(HTTP_PORT), "--directory", "static"], { stdio: "ignore" });
+  const server = spawn(process.execPath, ["tools/serve-static-gzip.mjs", String(HTTP_PORT), "static"], { stdio: "ignore" });
   const chrome = spawn(CHROME, [
     "--headless",
     "--disable-gpu",
@@ -156,11 +156,20 @@ async function main() {
       keyboardFocus.push(active);
       if (active === "runButton") break;
     }
-    if (!keyboardFocus.includes("postcodeInput")) failures.push("keyboard journey did not reach postcode input");
+    const focusableOrder = await evaluate(client, `[...document.querySelectorAll('a[href], button, input, select')]
+      .filter((element) => !element.disabled && element.getClientRects().length > 0)
+      .map((element) => element.id || element.textContent.trim() || element.tagName)`);
+    if (!focusableOrder.includes("postcodeInput")) failures.push("postcode input is not in the keyboard focus order");
     if (!keyboardFocus.includes("morningHour")) failures.push("keyboard journey did not reach plan controls");
+    if (focusableOrder.indexOf("runButton") < focusableOrder.indexOf("morningHour")) failures.push("run button appears before plan controls in focus order");
+    if (focusableOrder.indexOf("runButton") > focusableOrder.indexOf("postcodeInput")) failures.push("core planner no longer precedes optional live postcode mode");
     if (keyboardFocus.at(-1) !== "runButton") failures.push(`keyboard journey did not reach run button: ${keyboardFocus.join(" > ")}`);
     else await pressKey(client, "Enter", "Enter", 13);
     await waitFor(() => evaluate(client, "!document.querySelector('#printButton').disabled && !document.querySelector('#results').hidden"), "offline simulation results", 12000);
+    const initialResultFrame = await evaluate(client, `document.querySelector('#dayOutput').value`);
+    await evaluate(client, "document.querySelector('#playPause').click(); true");
+    const playbackRestartFrame = await evaluate(client, `document.querySelector('#dayOutput').value`);
+    await evaluate(client, "document.querySelector('#playPause').click(); true");
     await evaluate(client, `(() => {
       const scrub = document.querySelector('#dayScrub');
       scrub.value = '7';
@@ -181,8 +190,13 @@ async function main() {
       failureModes: document.querySelectorAll('#failureList li').length,
       printRows: document.querySelectorAll('#printRows tr').length,
       dayText: document.querySelector('#dayOutput').value,
+      abCanvasWidths: [...document.querySelectorAll('#stopStreetCanvas,#continueStreetCanvas')].map((canvas) => canvas.width),
+      stopCanvasAlt: document.querySelector('#stopCanvasAlt').textContent,
+      continueCanvasAlt: document.querySelector('#continueCanvasAlt').textContent,
       stateText: document.querySelector('#stateText').textContent,
       delta: document.querySelector('#deltaCard').textContent,
+      parallelSimulation: window.__parallelSimulation,
+      simulationMs: window.__simulationMs,
       errors: window.__errors || []
     })`);
 
@@ -224,7 +238,12 @@ async function main() {
     if (after.timelineDays !== 12) failures.push(`expected 12 timeline days, got ${after.timelineDays}`);
     if (after.failureModes < 5) failures.push(`expected at least 5 failure modes, got ${after.failureModes}`);
     if (after.printRows !== 12) failures.push(`expected 12 print rows, got ${after.printRows}`);
+    if (!initialResultFrame.includes("Day 11")) failures.push(`reduced-motion initial frame should be the static final frame: ${initialResultFrame}`);
+    if (!playbackRestartFrame.includes("Day 0")) failures.push(`play should restart from the final reduced-motion frame, got: ${playbackRestartFrame}`);
     if (!after.dayText.includes("Day 7")) failures.push(`day scrub did not land on Day 7: ${after.dayText}`);
+    if (after.abCanvasWidths.some((width) => width < 100)) failures.push(`paired comparison canvases did not size after reveal: ${after.abCanvasWidths.join(",")}`);
+    if (!after.stopCanvasAlt.includes("Day 7") || !after.stopCanvasAlt.includes("when checking stops at the thaw")) failures.push(`stop canvas description did not update: ${after.stopCanvasAlt}`);
+    if (!after.continueCanvasAlt.includes("Day 7") || !after.continueCanvasAlt.includes("when checking continues to Day Five")) failures.push(`continue canvas description did not update: ${after.continueCanvasAlt}`);
     if (!after.delta.includes("fewer left unvisited")) failures.push("A/B delta card missing");
     if (printPages !== 1) failures.push(`print calendar should fit one A4 page, got ${printPages || "unknown"} pages`);
     if (external.length > 0) failures.push(`external resources loaded: ${external.join(", ")}`);
@@ -259,6 +278,11 @@ async function main() {
         printPages,
         keyboardFocus,
         dayText: after.dayText,
+        reducedMotionInitialFrame: initialResultFrame,
+        playbackRestartFrame,
+        abCanvasWidths: after.abCanvasWidths,
+        parallelSimulation: after.parallelSimulation,
+        simulationMs: after.simulationMs,
         stateText: after.stateText,
       },
       replay: {

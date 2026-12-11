@@ -27,6 +27,10 @@ const RUN_COUNT = 1000;
 
 const elements = {
   canvas: document.querySelector("#streetCanvas"),
+  stopCanvas: document.querySelector("#stopStreetCanvas"),
+  continueCanvas: document.querySelector("#continueStreetCanvas"),
+  stopCanvasAlt: document.querySelector("#stopCanvasAlt"),
+  continueCanvasAlt: document.querySelector("#continueCanvasAlt"),
   moduleStatus: document.querySelector("#moduleStatus"),
   form: document.querySelector("#planForm"),
   runButton: document.querySelector("#runButton"),
@@ -68,6 +72,8 @@ const elements = {
 const street = generateStreet({ seed: `${DEMO_SEED}:street` });
 const sampleWeather = bundledSampleWeather();
 const renderer = createStreetRenderer(elements.canvas, { street });
+const stopRenderer = elements.stopCanvas ? createStreetRenderer(elements.stopCanvas, { street }) : null;
+const continueRenderer = elements.continueCanvas ? createStreetRenderer(elements.continueCanvas, { street }) : null;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let latest = null;
@@ -95,19 +101,30 @@ function initialStates() {
 function renderStreetFrame(day) {
   currentFrameDay = Math.max(0, Number(day) || 0);
   let states = initialStates();
+  let stopStates = initialStates();
+  let continueStates = initialStates();
   let dateLabel = "before the freeze";
   if (latest) {
     const frame = frameForDay(latest.selected.representative, currentFrameDay);
     states = frame.states;
+    stopStates = frameForDay(latest.stop.representative, currentFrameDay).states;
+    continueStates = frameForDay(latest.cont.representative, currentFrameDay).states;
     const weatherDay = latest.weather.daily[Math.min(currentFrameDay, latest.weather.daily.length - 1)];
     dateLabel = weatherDay ? formatIsoDate(weatherDay.date) : `day ${currentFrameDay}`;
   }
   elements.dayOutput.value = `Day ${currentFrameDay} · ${dateLabel}`;
+  const frameLabel = `Day ${currentFrameDay} · ${dateLabel}`;
   renderer.render({
     states,
     day: currentFrameDay,
-    label: `Day ${currentFrameDay} · ${dateLabel}`,
+    label: frameLabel,
   });
+  stopRenderer?.render({ states: stopStates, day: currentFrameDay, label: frameLabel });
+  continueRenderer?.render({ states: continueStates, day: currentFrameDay, label: frameLabel });
+  if (latest) {
+    elements.stopCanvasAlt.textContent = `${frameLabel} when checking stops at the thaw: ${stateSummary(stopStates)}.`;
+    elements.continueCanvasAlt.textContent = `${frameLabel} when checking continues to Day Five: ${stateSummary(continueStates)}.`;
+  }
   const summary = `Day ${currentFrameDay}: ${stateSummary(states)}.`;
   elements.stateText.textContent = summary;
   const now = performance.now();
@@ -126,6 +143,10 @@ function stopPlaying() {
 function startPlaying() {
   if (!latest) return;
   stopPlaying();
+  if (currentFrameDay >= Number(elements.dayScrub.max)) {
+    elements.dayScrub.value = "0";
+    renderStreetFrame(0);
+  }
   elements.playPause.textContent = "Pause";
   playTimer = window.setInterval(() => {
     if (currentFrameDay >= Number(elements.dayScrub.max)) {
@@ -185,6 +206,92 @@ function policyResult(plan, stopAtThaw) {
   });
 }
 
+function workerPolicyResult(plan, stopAtThaw) {
+  return new Promise((resolve, reject) => {
+    let worker;
+    try {
+      worker = new Worker(new URL("./simulation-worker.js", import.meta.url), { type: "module" });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      worker.terminate();
+      reject(new Error("simulation worker timed out"));
+    }, 15000);
+    worker.addEventListener("message", (event) => {
+      window.clearTimeout(timeout);
+      worker.terminate();
+      if (event.data.error) reject(new Error(event.data.error));
+      else resolve(event.data.result);
+    }, { once: true });
+    worker.addEventListener("error", () => {
+      window.clearTimeout(timeout);
+      worker.terminate();
+      reject(new Error("simulation worker failed"));
+    }, { once: true });
+    worker.postMessage({
+      weather: activeWeather,
+      plan,
+      stopAtThaw,
+      runs: RUN_COUNT,
+      seed: DEMO_SEED,
+      streetSeed: `${DEMO_SEED}:street`,
+    });
+  });
+}
+
+async function pairedPolicyResults(plan) {
+  if (!window.Worker) return [policyResult(plan, true), policyResult(plan, false)];
+  try {
+    const results = await Promise.all([
+      workerPolicyResult(plan, true),
+      workerPolicyResult(plan, false),
+    ]);
+    window.__parallelSimulation = true;
+    return results;
+  } catch (error) {
+    window.__parallelSimulation = `fallback: ${error.message}`;
+    return [policyResult(plan, true), policyResult(plan, false)];
+  }
+}
+
+
+function animatePercentText(element) {
+  if (!element || reducedMotion) return;
+  const finalText = element.textContent.trim();
+  const match = finalText.match(/^(\d+(?:\.\d+)?)%$/);
+  if (!match) return;
+  const finalValue = Number(match[1]);
+  const duration = 620;
+  const started = performance.now();
+  function tick(now) {
+    const progress = Math.min(1, (now - started) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    element.textContent = `${(finalValue * eased).toFixed(1)}%`;
+    if (progress < 1) window.requestAnimationFrame(tick);
+  }
+  element.textContent = "0.0%";
+  window.requestAnimationFrame(tick);
+}
+
+function startRunCounter() {
+  if (reducedMotion) return () => {};
+  const counter = document.createElement("span");
+  counter.className = "run-counter dot-number";
+  counter.textContent = "0";
+  elements.statusMessage.replaceChildren(counter, document.createTextNode(" paired streets freezing under each policy…"));
+  const duration = 700;
+  const started = performance.now();
+  const timer = window.setInterval(() => {
+    const progress = Math.min(1, (performance.now() - started) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    counter.textContent = Math.round(RUN_COUNT * eased).toLocaleString("en-GB");
+    if (progress >= 1) window.clearInterval(timer);
+  }, 40);
+  return () => window.clearInterval(timer);
+}
+
 function resultCell(value) {
   return `<strong>${escapeHtml(value)}</strong><span class="badge badge-modelled">MODELLED</span>`;
 }
@@ -205,10 +312,11 @@ function renderComparison(stop, cont) {
   `;
   }).join("");
   elements.abRows.innerHTML = rows;
+  elements.abRows.querySelectorAll("td strong").forEach(animatePercentText);
 
   const delta = deriveAbDelta(stop, cont);
   elements.deltaCard.innerHTML = delta.available ? `
-    <strong>${escapeHtml(formatPercent(delta.absolute))} fewer left unvisited</strong>
+    <strong><span class="delta-number">${escapeHtml(formatPercent(delta.absolute))}</span><span class="delta-label">fewer left unvisited when checks continue</span></strong>
     <p>${escapeHtml(delta.plainEnglish)}</p>
     <p><span class="badge badge-modelled">MODELLED</span> Paired seeds: same weather, households, and failure streams. Only the checking policy changes.</p>
   ` : `
@@ -216,6 +324,7 @@ function renderComparison(stop, cont) {
     <p>${escapeHtml(delta.plainEnglish)}</p>
     <p><span class="badge badge-modelled">MODELLED</span> Paired seeds still use the same weather, households, and failure streams inside the available horizon.</p>
   `;
+  animatePercentText(elements.deltaCard.querySelector(".delta-number"));
 }
 
 function markerLabels(day) {
@@ -317,13 +426,13 @@ function syncPlanToForm(plan) {
   if (order === "call-knock" || order === "knock-call") document.querySelector("#escalationOrder").value = order;
 }
 
-function applySuggestionAndRerun() {
+async function applySuggestionAndRerun() {
   if (!latest?.suggestion?.change) return;
   const before = latest.selected;
   const improvedPlan = applyWeakestLinkChange(latest.plan, latest.suggestion.change);
   syncPlanToForm(improvedPlan);
-  const stop = policyResult(improvedPlan, true);
-  const cont = policyResult(improvedPlan, false);
+  elements.statusMessage.textContent = "Re-running the same seeded freeze with the suggested change…";
+  const [stop, cont] = await pairedPolicyResults(improvedPlan);
   const improvedSelected = improvedPlan.selectedPolicy === "stop" ? stop : cont;
   latest = {
     stop,
@@ -427,7 +536,9 @@ function renderAllResults() {
   elements.dayScrub.disabled = false;
   elements.playPause.disabled = false;
   elements.printButton.disabled = false;
-  renderStreetFrame(0);
+  const initialFrameDay = reducedMotion ? Number(elements.dayScrub.max) : 0;
+  elements.dayScrub.value = String(initialFrameDay);
+  renderStreetFrame(initialFrameDay);
 }
 
 function formatCacheAge(ms) {
@@ -463,11 +574,21 @@ function renderWeatherPanel(place, weather, cacheState, cacheAgeMs) {
   const imd = liveWeatherModule.imdContext(place);
   const firstDate = weather.daily[0]?.date || "unknown";
   const lastDate = weather.daily[weather.daily.length - 1]?.date || "unknown";
+  const finiteDaily = weather.daily.filter((day) => Number.isFinite(day.tempMinC) && Number.isFinite(day.tempMaxC));
+  const coldest = finiteDaily.reduce((lowest, day) => (day.tempMinC < lowest.tempMinC ? day : lowest), finiteDaily[0] || null);
+  const mildest = finiteDaily.reduce((warmest, day) => (day.tempMaxC > warmest.tempMaxC ? day : warmest), finiteDaily[0] || null);
+  const temperatureStrip = coldest && mildest ? `
+    <div class="temp-strip" aria-label="Forecast temperature range">
+      <div><span class="dot-number">${coldest.tempMinC.toFixed(1)}°</span><span class="metric-label">coldest night ${escapeHtml(formatIsoDate(coldest.date))}</span></div>
+      <div><span class="dot-number">${mildest.tempMaxC.toFixed(1)}°</span><span class="metric-label">mildest day ${escapeHtml(formatIsoDate(mildest.date))}</span></div>
+    </div>
+  ` : "";
   elements.weatherPanel.innerHTML = `
     <h3><span class="badge badge-live">LIVE</span> Forecast weather</h3>
     <p>${escapeHtml(weather.place)}</p>
     <p>Fetched ${escapeHtml(weather.fetchedAt)} · ${escapeHtml(formatCacheAge(cacheAgeMs))}${cacheState === "live-fetch" ? "" : ` · ${escapeHtml(cacheState.replaceAll("-", " "))}`}</p>
     <p>Forecast covers ${escapeHtml(formatIsoDate(firstDate))} to ${escapeHtml(formatIsoDate(lastDate))}. Any model output remains a planning stress test, not a forecast of a person.</p>
+    ${temperatureStrip}
     ${Array.isArray(weather.warnings) && weather.warnings.length ? `<p class="small-text">${escapeHtml(weather.warnings.join(" "))}</p>` : ""}
     <p><span class="badge badge-live">LIVE</span> ${escapeHtml(imd.message)}</p>
   `;
@@ -557,12 +678,13 @@ function runSimulation(event) {
   elements.runButton.disabled = true;
   elements.printButton.disabled = true;
   elements.results.hidden = false;
-  elements.statusMessage.textContent = "Freezing the street 1,000 times under each policy…";
+  const stopRunCounter = startRunCounter();
 
-  window.setTimeout(() => {
+  window.setTimeout(async () => {
     try {
-      const stop = policyResult(plan, true);
-      const cont = policyResult(plan, false);
+      const simulationStarted = performance.now();
+      const [stop, cont] = await pairedPolicyResults(plan);
+      window.__simulationMs = performance.now() - simulationStarted;
       latest = {
         stop,
         cont,
@@ -577,6 +699,7 @@ function runSimulation(event) {
       console.error(error);
       elements.statusMessage.textContent = "The plan could not be run. Check the controls; the bundled street is still available offline.";
     } finally {
+      stopRunCounter();
       elements.runButton.disabled = false;
     }
   }, 40);

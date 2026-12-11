@@ -1,11 +1,25 @@
+const INK = "#FAFAFA";
+const SECONDARY = "#A1A1AA";
+const MUTED = "#71717A";
+const AMBER = "#F59E0B";
+const DANGER = "#D71921";
+const HAIRLINE = "rgba(255,255,255,0.08)";
+
 const STATE_VISUALS = Object.freeze({
-  OK: { window: "#6f9ec7", outline: "#315372", mark: "", label: "cool blue window" },
-  NEEDS_CHECK: { window: "#b8d9ef", outline: "#d7edf8", mark: "!", label: "exclamation mark" },
-  CONTACTED: { window: "#82cfc4", outline: "#59aa9e", mark: "c", label: "letter c" },
-  VISIT_QUEUED: { window: "#e5b95e", outline: "#f1cf7c", mark: "q", label: "letter q" },
-  VISITED: { window: "#ffd36f", outline: "#ffe0a0", mark: "✓", label: "tick" },
-  STILL_UNVISITED: { window: "#d77969", outline: "#ff9b86", mark: "×", label: "cross" },
+  OK: { window: "rgba(250,250,250,0.055)", outline: "rgba(255,255,255,0.16)", mark: "", label: "dark window" },
+  NEEDS_CHECK: { window: "rgba(250,250,250,0.34)", outline: "rgba(250,250,250,0.58)", mark: "!", label: "exclamation mark" },
+  CONTACTED: { window: "rgba(245,158,11,0.72)", outline: "rgba(245,158,11,0.9)", mark: "c", label: "letter c" },
+  VISIT_QUEUED: { window: "rgba(245,158,11,0.58)", outline: "rgba(245,158,11,0.88)", mark: "q", label: "letter q" },
+  VISITED: { window: AMBER, outline: "#FBBF24", mark: "✓", label: "tick" },
+  STILL_UNVISITED: { window: DANGER, outline: DANGER, mark: "×", label: "cross" },
 });
+
+function pseudoRandom(seed) {
+  let value = (seed + 0x6D2B79F5) | 0;
+  value = Math.imul(value ^ (value >>> 15), value | 1);
+  value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+  return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+}
 
 export function createStreetRenderer(canvas, { street }) {
   const context = canvas.getContext("2d");
@@ -17,86 +31,114 @@ export function createStreetRenderer(canvas, { street }) {
   function resize() {
     const rect = canvas.getBoundingClientRect();
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    width = Math.max(280, Math.floor(rect.width));
-    height = Math.max(220, Math.floor(rect.height));
+    width = Math.max(240, Math.floor(rect.width));
+    height = Math.max(180, Math.floor(rect.height));
     canvas.width = Math.floor(width * ratio);
     canvas.height = Math.floor(height * ratio);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     draw(lastFrame);
   }
 
+  function compact() {
+    return width < 560;
+  }
+
   function pointFor(household) {
-    const marginX = width < 420 ? 13 : 22;
-    const topY = height * 0.27;
-    const bottomY = height * 0.68;
+    const marginX = compact() ? 12 : 24;
+    const topY = height * 0.29;
+    const bottomY = height * 0.69;
     return {
       x: marginX + (household.x / 100) * (width - marginX * 2),
-      y: household.side === 0 ? topY + (household.y - 25) * 0.25 : bottomY + (household.y - 72) * 0.22,
+      y: household.side === 0 ? topY + (household.y - 25) * 0.24 : bottomY + (household.y - 72) * 0.2,
     };
+  }
+
+  function drawFrost(day) {
+    const frostDay = Math.max(0, Math.min(14, Number(day) || 0));
+    const intensity = frostDay / 10;
+    const count = Math.floor((compact() ? 90 : 150) + frostDay * (compact() ? 13 : 20));
+    context.save();
+    for (let index = 0; index < count; index += 1) {
+      const born = pseudoRandom(index * 17 + 5);
+      if (born > intensity + 0.08) continue;
+      const x = pseudoRandom(index * 31 + 11) * width;
+      const y = pseudoRandom(index * 47 + 23) * height;
+      const size = pseudoRandom(index * 13 + 7) > 0.84 ? 1.8 : 1.1;
+      const alpha = 0.05 + Math.min(0.34, intensity * 0.28) + pseudoRandom(index * 3) * 0.04;
+      context.fillStyle = `rgba(250,250,250,${alpha.toFixed(3)})`;
+      context.fillRect(Math.round(x), Math.round(y), size, size);
+    }
+    context.restore();
   }
 
   function drawHouse(household, state) {
     const visual = STATE_VISUALS[state] || STATE_VISUALS.OK;
     const { x, y } = pointFor(household);
-    const small = width < 430;
-    const bodyW = small ? 10 : 15;
-    const bodyH = small ? 9 : 12;
-    const roofH = small ? 5 : 7;
+    const small = compact();
+    const bodyW = small ? 13 : 18;
+    const bodyH = small ? 10 : 14;
+    const roofH = small ? 6 : 8;
 
     context.save();
     context.translate(x, y);
-    context.lineWidth = household.highlighted ? 2.5 : 1;
-    context.strokeStyle = household.highlighted ? "#ffd36f" : visual.outline;
-    context.fillStyle = household.side === 0 ? "#233c51" : "#1d3348";
+    context.lineWidth = household.highlighted ? 1.8 : 1;
+    context.strokeStyle = household.highlighted ? AMBER : visual.outline;
+    context.fillStyle = household.side === 0 ? "#151515" : "#111111";
 
     context.beginPath();
-    context.moveTo(-bodyW / 2 - 1, -bodyH / 2);
+    context.moveTo(-bodyW / 2 - 2, -bodyH / 2);
     context.lineTo(0, -bodyH / 2 - roofH);
-    context.lineTo(bodyW / 2 + 1, -bodyH / 2);
+    context.lineTo(bodyW / 2 + 2, -bodyH / 2);
     context.closePath();
     context.fill();
     context.stroke();
 
-    context.fillStyle = "#172b3f";
+    context.fillStyle = household.side === 0 ? "#101010" : "#0D0D0D";
     context.fillRect(-bodyW / 2, -bodyH / 2, bodyW, bodyH);
     context.strokeRect(-bodyW / 2, -bodyH / 2, bodyW, bodyH);
 
-    context.fillStyle = visual.window;
-    const windowSize = small ? 4 : 5;
-    context.fillRect(-windowSize / 2, -bodyH / 2 + 3, windowSize, windowSize);
+    const windowSize = small ? 4.5 : 6;
+    if (household.highlighted || state === "VISITED" || state === "CONTACTED" || state === "STILL_UNVISITED") {
+      context.shadowColor = household.highlighted ? AMBER : visual.window;
+      context.shadowBlur = household.highlighted ? 13 : 8;
+    }
+    context.fillStyle = household.highlighted && state === "OK" ? "rgba(245,158,11,0.88)" : visual.window;
+    context.fillRect(-windowSize / 2, -bodyH / 2 + 3.5, windowSize, windowSize);
+    context.shadowBlur = 0;
 
     if (visual.mark) {
-      context.font = small ? "8px system-ui" : "10px system-ui";
+      context.font = `500 ${small ? 8 : 10}px "Geist Mono", monospace`;
       context.textAlign = "center";
       context.textBaseline = "middle";
       context.lineWidth = 3;
-      context.strokeStyle = "#071522";
+      context.strokeStyle = "#0A0A0A";
       context.strokeText(visual.mark, 0, -bodyH / 2 - roofH - 6);
       context.fillStyle = visual.outline;
       context.fillText(visual.mark, 0, -bodyH / 2 - roofH - 6);
     }
 
     if (household.highlighted) {
-      context.strokeStyle = "#ffd36f";
-      context.lineWidth = 2;
+      context.strokeStyle = AMBER;
+      context.lineWidth = 1.5;
       context.beginPath();
-      context.arc(0, 0, small ? 11 : 15, 0, Math.PI * 2);
+      context.arc(0, -1, small ? 12 : 16, 0, Math.PI * 2);
       context.stroke();
+      context.fillStyle = AMBER;
       context.beginPath();
-      context.moveTo(0, -bodyH / 2 - roofH - 18);
-      context.lineTo(-5, -bodyH / 2 - roofH - 11);
-      context.lineTo(5, -bodyH / 2 - roofH - 11);
+      context.moveTo(0, -bodyH / 2 - roofH - 17);
+      context.lineTo(-4.5, -bodyH / 2 - roofH - 11);
+      context.lineTo(4.5, -bodyH / 2 - roofH - 11);
       context.closePath();
-      context.fillStyle = "#ffd36f";
       context.fill();
       if (!small) {
-        context.font = "700 11px system-ui";
+        context.font = '500 10px "Geist Mono", monospace';
         context.textAlign = "center";
+        context.letterSpacing = "1px";
         context.lineWidth = 4;
-        context.strokeStyle = "#071522";
-        context.strokeText("Mrs A", 0, bodyH + 10);
-        context.fillStyle = "#ffe8ad";
-        context.fillText("Mrs A", 0, bodyH + 10);
+        context.strokeStyle = "#0A0A0A";
+        context.strokeText("MRS A", 0, bodyH + 11);
+        context.fillStyle = AMBER;
+        context.fillText("MRS A", 0, bodyH + 11);
       }
     }
     context.restore();
@@ -105,40 +147,29 @@ export function createStreetRenderer(canvas, { street }) {
   function draw(frame) {
     lastFrame = frame;
     if (!context || width === 0) return;
-    const sky = context.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, "#071522");
-    sky.addColorStop(0.62, "#10283c");
-    sky.addColorStop(1, "#16202b");
-    context.fillStyle = sky;
+    context.fillStyle = "#0A0A0A";
     context.fillRect(0, 0, width, height);
 
-    context.fillStyle = "rgba(190, 215, 232, 0.08)";
-    for (let index = 0; index < 24; index += 1) {
-      const x = (index * 67) % width;
-      const y = (index * 31) % Math.max(1, height * 0.42);
-      context.fillRect(x, y, 1.4, 1.4);
-    }
+    drawFrost(frame.day);
 
-    context.fillStyle = "#101820";
-    context.fillRect(0, height * 0.47, width, height * 0.18);
-    context.strokeStyle = "rgba(232,238,242,0.28)";
-    context.setLineDash([8, 9]);
+    context.strokeStyle = "rgba(255,255,255,0.07)";
+    context.lineWidth = 1;
     context.beginPath();
-    context.moveTo(0, height * 0.56);
-    context.lineTo(width, height * 0.56);
+    context.moveTo(0, height * 0.48);
+    context.lineTo(width, height * 0.48);
+    context.moveTo(0, height * 0.63);
+    context.lineTo(width, height * 0.63);
     context.stroke();
-    context.setLineDash([]);
 
-    context.fillStyle = "rgba(232,238,242,0.92)";
-    context.font = "600 12px system-ui";
+    context.fillStyle = "rgba(250,250,250,0.9)";
+    context.font = '500 11px "Geist Mono", monospace';
     context.textAlign = "left";
-    context.fillText(frame.label || `Day ${frame.day}`, 12, 20);
-    context.font = "11px system-ui";
-    context.fillStyle = "rgba(232,238,242,0.68)";
-    const footer = width < 430
-      ? "Blue unchecked · warm visited · symbols repeat state"
-      : "Cool windows are unchecked; warm windows are visited. Symbols repeat the state.";
-    context.fillText(footer, 12, height - 10);
+    context.fillText((frame.label || `Day ${frame.day}`).toUpperCase(), 12, 20);
+    if (!compact()) {
+      context.fillStyle = "rgba(161,161,170,0.78)";
+      context.font = '400 10px "Geist Mono", monospace';
+      context.fillText("DARK WINDOWS UNCHECKED · AMBER CHECKED · RED STILL UNVISITED", 12, height - 12);
+    }
 
     const states = frame.states || {};
     for (const household of street.households) {

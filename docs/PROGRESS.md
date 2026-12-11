@@ -239,7 +239,7 @@ node tools/ui-smoke.mjs
 status PASS
 viewport 360px wide
 horizontalScroll 360px scrollWidth vs 360px clientWidth
-loadToStreetMs 130
+loadToStreetMs 120
 judgePathMs 1607 browser-driven, no console errors
 externalResources []
 offlineJourney printPages 1
@@ -305,3 +305,135 @@ Exact next steps for Riyansh:
 4. Record the four-minute video using the script in `docs/SUBMISSION.md`; keep the app on screen in the first 10 seconds.
 5. Replace every `[RIYANSH: ...]` placeholder in SUBMISSION.md/Devpost text with first-person facts, including the honest AI/Devin/Muse disclosure.
 6. Submit on Devpost before Sunday 20 Dec 2026, 22:00 London.
+
+---
+
+## Award-standard presentation redesign, 11 Dec 2026
+
+Scope control verified before and after implementation:
+
+- `git diff c9272fa -- static/js/sim` is empty: simulation engine, parameters, weather scenarios, seeds, and results mathematics are untouched.
+- `git diff c9272fa -- static/js/live` is empty: postcode, Open-Meteo, UKHSA, warm-space fetching, caching, and fallback logic are untouched.
+- Test assertions were strengthened, not weakened: suite grew from 57 to 60 tests. New checks cover offline font assets, reduced-motion static final frame, presentation-only count-ups, palette/gradient discipline, and cache versioning.
+- Exact seeded results remain unchanged. The claims audit re-ran the paired sample and verifies 40.4% stop-at-thaw versus 6.7% continue-to-Day-Five still unvisited, an absolute reduction of 33.7%; GUI verification confirmed that those seeded results render correctly in the redesigned interface.
+
+Design work completed:
+
+1. `docs/DESIGN.md` documents the system before application: exact dark tokens, one amber family, one Nothing-red danger colour, no purple, no blue accent, no gradients except the single soft amber hero aura, typography, spacing, radius, street language, motion, and print rules.
+2. Self-hosted Geist Sans, Geist Mono, and Doto are local `.woff2` files in `static/fonts/` with OFL licence texts. They are browser subsets covering Basic Latin, Latin-1, and product punctuation/symbols; no Google Fonts or external font CDN is used.
+3. Hero rebuilt around the exact demo line, mono eyebrow, Doto `1,000`/`DAY 5`, one amber pill action, and the street immediately below. The primary action is visible in the first mobile viewport.
+4. Canvas street rebuilt as a near-black architectural night scene: 48 minimal houses, hairline rooflines, small windows, scarce amber lit windows, brightest highlighted resident, deterministic accumulating dot-matrix frost, and red reserved for still-unvisited.
+5. Paired A/B streets render side-by-side on desktop and stacked on mobile with mono uppercase `STOP AT THAW` / `CONTINUE TO DAY FIVE` labels. They follow the same representative day and visibly diverge after the thaw.
+6. Planner, results, failure modes, replay, live context, honesty panel, sticky translucent header, provenance presentation, focus states, mobile layout, and large-text mode were restyled to the same system.
+7. Results use large Doto reliability numerals, a plain-English delta, hairline-divided ranked failure list, and no chartjunk/pie charts. Count-up motion is presentation-only and disabled under reduced motion.
+8. Printable fridge calendar redesigned as a one-page black-and-white instrument panel with mono labels, hairline rules, Doto day numbers, blanks, dynamic plan rows, escalation ladder, emergency numbers, and provenance.
+9. Mobile provenance is static end-of-page chrome rather than a fixed overlay, fixing the GUI-found overlap without removing inline provenance badges.
+10. Simulation execution now uses two module workers for the stop/continue policies when available, with exact synchronous fallback. The unmodified engine and same seeds/inputs are used; this keeps count-up and scrolling responsive and does not change any result.
+
+Before/after evidence preserved in-repo:
+
+| Surface | Before | After |
+|---|---|---|
+| Mobile hero | `docs/screenshots/before-redesign/01-street-hero-mobile.jpg` | `docs/screenshots/01-hero-mobile.jpg` plus `01-hero-desktop.jpg` |
+| Plan builder | `docs/screenshots/before-redesign/02-plan-builder.jpg` | `docs/screenshots/02-plan-builder-mobile.jpg` plus `02-plan-builder-desktop.jpg` |
+| Paired A/B | `docs/screenshots/before-redesign/03-paired-ab-delta.jpg` | `docs/screenshots/05-paired-ab-delta-mobile.jpg` plus `05-paired-ab-delta-desktop.jpg` |
+| Day Five street | `docs/screenshots/before-redesign/04-day-five-street.jpg` | `docs/screenshots/06-day-five-street-mobile.jpg` plus `06-day-five-street-desktop.jpg` |
+| Print calendar | `docs/screenshots/before-redesign/11-print-fridge-calendar.jpg` | `docs/screenshots/13-print-fridge-calendar-mobile.jpg` plus `13-print-fridge-calendar-desktop.jpg` |
+| Devpost thumbnail | `docs/screenshots/before-redesign/12-devpost-thumbnail.jpg` | `docs/screenshots/12-devpost-thumbnail.jpg` |
+
+Screenshot/thumbnail work:
+
+- Old root gallery replaced. Every one of 13 screens now has both a 1440px desktop capture and a 400px phone-width capture in `docs/screenshots/`, indexed in `docs/SCREENSHOTS.md`.
+- `tools/capture-screenshots.mjs` regenerates the gallery deterministically through the real browser journey.
+- `tools/make-thumbnail.py` regenerates the 1280×720 Devpost thumbnail from the redesigned street evidence using the local product fonts.
+
+Final redesign verification:
+
+```text
+node --test tests-js/
+# tests 60
+# pass 60
+# fail 0
+
+node tools/ui-smoke.mjs
+status PASS
+viewport 360px wide
+horizontalScroll 360px scrollWidth vs 360px clientWidth
+loadToStreetMs 120
+judgePathMs 1600 browser keyboard-access journey
+navigationLoadEventMs 61
+externalResources []
+offlineJourney abRows 2, timelineDays 12, printRows 12, printPages 1
+reducedMotionInitialFrame Day 11 · 25 Dec
+abCanvasWidths [281, 281]
+offlineReload controlled true, moduleHidden true, reducedMotion true, largeTextPressed true
+failures []
+
+THROTTLED=1 node tools/ui-smoke.mjs
+status PASS
+loadToStreetMs 954
+judgePathMs 2552 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
+printPages 1
+offline service-worker reload PASS
+no external resources and no browser errors
+
+node tools/pointer-perf.mjs
+status PASS, loadToStreetMs 100, pointerJudgePathMs 268, simulationMs 86, parallelSimulation true
+
+THROTTLED=1 node tools/pointer-perf.mjs
+status PASS, loadToStreetMs 1027, pointerJudgePathMs 1563, simulationMs 414, parallelSimulation true
+```
+
+Performance notes:
+
+- The pointer/tap technical judge path is under 2 seconds even under the throttled mobile profile: 1,563ms measured. The longer 2,552ms `ui-smoke` number is not a tap path; it deliberately tabs through every header and planner control as an accessibility audit before pressing Enter.
+- `tools/serve-static-gzip.mjs` is test infrastructure only. It serves text assets with gzip so the throttled measurement resembles the production static hosts documented in DEPLOY.md rather than Python's uncompressed development server. The app still requires no build step.
+- Initial uncompressed core text payload measured by the claims audit: 138,411 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
+- Module workers are UI orchestration only. `static/js/sim/` remains byte-for-byte untouched from merged `main`.
+- Service-worker install requests use `cache: "no-cache"` so a versioned redesign cache cannot silently reuse heuristically cached old shell assets. `vercel.json` already serves `sw.js` itself with `cache-control: no-cache`.
+
+Claims/failure verification:
+
+```text
+node tools/check-claims.mjs
+Result: PASS — all checked quoted simulation/replay numbers match fresh runs.
+
+node tools/failure-drills.mjs
+Overall: PASS — 12/12 drills passed.
+```
+
+GUI verification:
+
+- Comprehensive GUI pass completed in Chrome at desktop and a true 400 CSS px phone viewport with recording `/home/ubuntu/screencasts/rec-7e60dff8-3e4d-419a-88d1-403e09d1110f/rec-7e60dff8-3e4d-419a-88d1-403e09d1110f-edited.mp4`.
+- Passed: hero typography/CTA, self-hosted fonts, plan controls, 1,000-run paired A/B, identical seeded results, diverging paired canvases, failure modes, weakest-link rerun, playback/scrubber, one-page print preview, December 2022 replay and citations, valid EN4 8TN live mode, invalid-postcode error path, UKHSA/warm-space graceful panels, keyboard order, visible focus, large-text persistence, service-worker offline reload with local fonts, and zero JavaScript exceptions.
+- The GUI pass found the mobile fixed provenance dock overlapping content; this was fixed afterward by making the dock static end-of-page chrome on narrow screens. Automated mobile smoke was re-run after the fix and passed with no horizontal scroll or browser errors.
+- Reduced-motion runtime behaviour could not be emulated by the GUI agent harness, but the automated browser smoke does run with `prefers-reduced-motion: reduce` and verifies the static final frame (`Day 11 · 25 Dec`), offline reload, large text, and full journey. No manual OS-level reduced-motion check has been performed.
+- The GUI pass observed one environment-level network flake: an invalid-postcode browser request stalled for about 60 seconds before the correct error. Curl returned quickly and no app exception occurred. Fetch/fallback logic was deliberately not changed because the redesign brief forbids touching it.
+
+Post-review hardening after automated review of `44b4caa`:
+
+- Local gzip test server returns 400 for malformed URL encoding instead of crashing (`08cce3e`).
+- Vercel now rewrites root-relative `/fonts/:path*` requests to `/static/fonts/:path*`, so the offline shell can precache fonts when deployed through the documented Vercel routes (`fa94610`).
+- Street introduction stacks below 720px; a 450px browser capture confirms the resident text is no longer clipped (`e04cb79`).
+- Paired canvas screen-reader descriptions update per policy/day with each side's own state counts, verified in browser smoke at Day 7 (`9623019`).
+- Pressing Play on the final frame rewinds to Day 0 and starts playback, including after a reduced-motion run; smoke still verifies the initial reduced-motion frame is static Day 11 (`020116e`).
+- Offline shell cache bumped to `dayfive-shell-2026-12-11-redesign12` after those shell changes (`cf0d6b0`).
+
+
+Redesign definition-of-done status:
+
+- Stranger-facing first screen states the product line and shows one clear action within the first viewport: PASS by desktop/mobile captures and GUI.
+- All tests green: PASS, 60/60.
+- Offline journey green: PASS, including service-worker reload and local fonts.
+- One-page print: PASS by print-to-PDF and real print-preview GUI inspection.
+- `docs/DESIGN.md`: PASS.
+- README screenshots/design description updated: PASS.
+- Devpost thumbnail regenerated: PASS.
+- Before/after screenshots, test evidence, and deployment notes recorded here: PASS.
+- Deployment performed by Devin: NO — deliberately unchanged. `docs/DEPLOY.md` remains the owner runbook; deploy from `main`/the merged redesign branch as static files with no build command.
+
+Known redesign-specific limits:
+
+- Screenshots are browser evidence, not a substitute for the automated tests; live weather content in them is time-stamped and will naturally differ later.
+- The invalid-postcode slow-network edge remains a pre-existing live-mode limitation and is not a redesign regression.
+- Optional UKHSA still shows the documented graceful fallback on purely static hosting because `/api/ukhsa` only exists after deployment to Vercel.
