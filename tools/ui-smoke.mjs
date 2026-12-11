@@ -167,6 +167,9 @@ async function main() {
     else await pressKey(client, "Enter", "Enter", 13);
     await waitFor(() => evaluate(client, "!document.querySelector('#printButton').disabled && !document.querySelector('#results').hidden"), "offline simulation results", 12000);
     const initialResultFrame = await evaluate(client, `document.querySelector('#dayOutput').value`);
+    await evaluate(client, "document.querySelector('#playPause').click(); true");
+    const playbackRestartFrame = await evaluate(client, `document.querySelector('#dayOutput').value`);
+    await evaluate(client, "document.querySelector('#playPause').click(); true");
     await evaluate(client, `(() => {
       const scrub = document.querySelector('#dayScrub');
       scrub.value = '7';
@@ -236,6 +239,7 @@ async function main() {
     if (after.failureModes < 5) failures.push(`expected at least 5 failure modes, got ${after.failureModes}`);
     if (after.printRows !== 12) failures.push(`expected 12 print rows, got ${after.printRows}`);
     if (!initialResultFrame.includes("Day 11")) failures.push(`reduced-motion initial frame should be the static final frame: ${initialResultFrame}`);
+    if (!playbackRestartFrame.includes("Day 0")) failures.push(`play should restart from the final reduced-motion frame, got: ${playbackRestartFrame}`);
     if (!after.dayText.includes("Day 7")) failures.push(`day scrub did not land on Day 7: ${after.dayText}`);
     if (after.abCanvasWidths.some((width) => width < 100)) failures.push(`paired comparison canvases did not size after reveal: ${after.abCanvasWidths.join(",")}`);
     if (!after.stopCanvasAlt.includes("Day 7") || !after.stopCanvasAlt.includes("when checking stops at the thaw")) failures.push(`stop canvas description did not update: ${after.stopCanvasAlt}`);
@@ -275,6 +279,7 @@ async function main() {
         keyboardFocus,
         dayText: after.dayText,
         reducedMotionInitialFrame: initialResultFrame,
+        playbackRestartFrame,
         abCanvasWidths: after.abCanvasWidths,
         parallelSimulation: after.parallelSimulation,
         simulationMs: after.simulationMs,

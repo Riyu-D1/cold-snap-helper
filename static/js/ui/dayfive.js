@@ -143,6 +143,10 @@ function stopPlaying() {
 function startPlaying() {
   if (!latest) return;
   stopPlaying();
+  if (currentFrameDay >= Number(elements.dayScrub.max)) {
+    elements.dayScrub.value = "0";
+    renderStreetFrame(0);
+  }
   elements.playPause.textContent = "Pause";
   playTimer = window.setInterval(() => {
     if (currentFrameDay >= Number(elements.dayScrub.max)) {
