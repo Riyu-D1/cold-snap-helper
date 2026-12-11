@@ -20,7 +20,14 @@ const types = {
 
 createServer((request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
-  let pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    response.writeHead(400);
+    response.end("bad request");
+    return;
+  }
   if (pathname.endsWith("/")) pathname += "index.html";
   const file = normalize(join(root, pathname));
   if (!file.startsWith(normalize(root)) || !existsSync(file) || !statSync(file).isFile()) {
