@@ -1,4 +1,4 @@
-const CACHE_NAME = "dayfive-shell-2026-12-11-redesign9";
+const CACHE_NAME = "dayfive-shell-2026-12-11-redesign11";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const APP_SHELL = [
   "./fonts/geist-sans-latin-600-normal.woff2",
   "./js/config.js",
   "./js/data/dec2022-archive.js",
+  "./js/data/warm-spaces.js",
   "./js/live/panels.js",
   "./js/live/weather-live.js",
   "./js/render/street-canvas.js",
@@ -25,7 +26,7 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: "no-cache" }))))
       .then(() => self.skipWaiting())
   );
 });

@@ -63,6 +63,7 @@ Main commands:
 ```sh
 PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node --test tests-js/
 PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/ui-smoke.mjs
+PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/pointer-perf.mjs
 PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/check-claims.mjs
 PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/failure-drills.mjs
 ```
