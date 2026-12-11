@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+  <meta name="description" content="Freeze one fictional street 1,000 times and test whether a check-in plan still finds Mrs A on Day Five.">
+  <title>Day Five: The Street That Freezes</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="modulepreload" href="./js/ui/dayfive.js">
+  <link rel="modulepreload" href="./js/ui/journey-logic.js">
+  <link rel="modulepreload" href="./js/render/street-canvas.js">
+  <link rel="modulepreload" href="./js/sim/engine.js">
+  <link rel="modulepreload" href="./js/sim/params.js">
+  <link rel="modulepreload" href="./js/sim/rng.js">
+  <link rel="modulepreload" href="./js/sim/street.js">
+  <link rel="modulepreload" href="./js/sim/weather-scenarios.js">
+
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the planner</a>
+  <div class="app-shell" id="appShell">
+    <header class="site-header">
+      <div>
+        <p class="eyebrow"><span class="badge badge-sample">SAMPLE</span> bundled fictional street · offline first</p>
+        <h1>Day Five: The Street That Freezes</h1>
+        <p class="pitch">Build a check-in plan for Mrs A, freeze this street 1,000 times, and see whether anyone still knocks after the ice has melted.</p>
+      </div>
+      <nav class="header-nav" aria-label="Page sections">
+        <a href="#planner">Plan</a>
+        <a href="#results">Results</a>
+        <a href="#honesty">How do we know?</a>
+        <button type="button" id="textSizeToggle" class="text-size-toggle" aria-pressed="false">Large text</button>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero-panel" aria-labelledby="streetTitle">
+        <div class="hero-copy">
+          <p class="section-kicker">1 · Meet the street</p>
+          <h2 id="streetTitle">Mrs A’s window is the one that matters.</h2>
+          <p id="residentSummary">Mrs A is 82, lives alone, uses a walking frame, and has one neighbour who usually helps. This is a fictional SAMPLE resident, not a real person or address.</p>
+          <p class="plain-note">The ice usually gets the attention. The danger can arrive days later, when the checking has stopped.</p>
+        </div>
+        <div class="street-card">
+          <div id="moduleStatus" class="module-status">Loading the offline planner. If this message stays on screen, the browser could not load the JavaScript modules; no personal data has been sent anywhere.</div>
+          <canvas id="streetCanvas" aria-describedby="canvasAlt legendText"></canvas>
+          <p id="canvasAlt" class="sr-only">A fictional street of 48 households. Mrs A is highlighted. Household states are also listed below the canvas as text.</p>
+          <div class="legend" id="legendText" aria-label="Street state legend">
+            <span><i class="legend-swatch swatch-ok"></i> cool: no known need</span>
+            <span><i class="legend-swatch swatch-need"></i> ! needs a check</span>
+            <span><i class="legend-swatch swatch-queued"></i> q visit queued</span>
+            <span><i class="legend-swatch swatch-visited"></i> ✓ visited</span>
+            <span><i class="legend-swatch swatch-unvisited"></i> × still unvisited</span>
+          </div>
+          <div class="playback" aria-label="Representative simulation playback">
+            <button type="button" id="playPause" class="secondary" disabled>Play</button>
+            <label for="dayScrub">Representative day</label>
+            <input type="range" id="dayScrub" min="0" max="11" value="0" step="1" disabled>
+            <output id="dayOutput" for="dayScrub">Day 0</output>
+          </div>
+          <p id="stateText" class="state-text">Run the simulation to see the street change day by day.</p>
+          <p id="stateLive" class="sr-only" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="panel live-panel" id="live" aria-labelledby="liveTitle">
+        <div>
+          <p class="section-kicker">Optional · use your postcode</p>
+          <h2 id="liveTitle">Try the same plan in live UK weather.</h2>
+          <p class="plain-note">The bundled street stays the judging path. Live weather is fetched directly by your browser from postcodes.io and Open-Meteo; it is never required and never proxied through the app's host.</p>
+        </div>
+        <form id="postcodeForm" class="postcode-form">
+          <label>UK postcode
+            <input id="postcodeInput" type="text" autocomplete="postal-code" placeholder="EN4 8TN" inputmode="text">
+          </label>
+          <button type="submit" class="secondary">Use live weather</button>
+          <button type="button" id="backToSample" class="secondary" hidden>Back to bundled street</button>
+        </form>
+        <p id="postcodeStatus" class="status-message" role="status" aria-live="polite"></p>
+        <div class="context-panels" id="contextPanels" hidden>
+          <article class="context-card" id="weatherPanel"></article>
+          <article class="context-card" id="ukhsaPanel"></article>
+          <article class="context-card" id="warmSpacesPanel"></article>
+        </div>
+      </section>
+
+
+      <section class="panel replay-panel" id="replay" aria-labelledby="replayTitle">
+        <div>
+          <p class="section-kicker">Optional · December 2022 weather replay</p>
+          <h2 id="replayTitle">Run the same street through a real past freeze.</h2>
+          <p class="plain-note">Historical ERA5 weather from a London reference point drives the same fictional households and plan. This is a weather replay with modelled households, not evidence about what happened to any real person.</p>
+        </div>
+        <div class="action-row">
+          <button type="button" id="replayButton" class="secondary">Run December 2022 replay</button>
+          <button type="button" id="replayBackButton" class="secondary" hidden>Back to bundled street</button>
+        </div>
+        <div id="replayPanel" class="context-card" hidden></div>
+      </section>
+
+      <section class="planner-grid" id="planner" aria-labelledby="plannerTitle">
+        <div class="panel plan-panel">
+          <p class="section-kicker">2 · Build the plan</p>
+          <h2 id="plannerTitle">What would you organise before the freeze?</h2>
+          <form id="planForm">
+            <fieldset>
+              <legend>Scheduled check-ins</legend>
+              <div class="control-row">
+                <label>Morning
+                  <select id="morningHour">
+                    <option value="7">07:00</option>
+                    <option value="9" selected>09:00</option>
+                    <option value="11">11:00</option>
+                  </select>
+                </label>
+                <label>Channel
+                  <select id="morningChannel">
+                    <option value="text" selected>text</option>
+                    <option value="call">call</option>
+                    <option value="knock">neighbour knock</option>
+                  </select>
+                </label>
+              </div>
+              <div class="control-row">
+                <label>Evening
+                  <select id="eveningHour">
+                    <option value="17">17:00</option>
+                    <option value="18" selected>18:00</option>
+                    <option value="20">20:00</option>
+                  </select>
+                </label>
+                <label>Channel
+                  <select id="eveningChannel">
+                    <option value="text">text</option>
+                    <option value="call" selected>call</option>
+                    <option value="knock">neighbour knock</option>
+                  </select>
+                </label>
+              </div>
+              <div id="extraCheckIns"></div>
+            </fieldset>
+
+            <fieldset>
+              <legend>If there is no reply</legend>
+              <label>Escalation order
+                <select id="escalationOrder">
+                  <option value="call-knock" selected>call, then neighbour knock, then visit</option>
+                  <option value="knock-call">neighbour knock, then call, then visit</option>
+                </select>
+              </label>
+              <label>Delay before each next step
+                <select id="escalationDelay">
+                  <option value="2" selected>2 hours</option>
+                  <option value="4">4 hours</option>
+                  <option value="6">6 hours</option>
+                </select>
+              </label>
+            </fieldset>
+
+            <fieldset>
+              <legend>Visit capacity and the Day Five decision</legend>
+              <label>Routine visits available each day
+                <input id="capacity" type="number" min="0" max="8" step="1" value="3" inputmode="numeric">
+              </label>
+              <div class="choice-cards" role="radiogroup" aria-label="When checking stops">
+                <label class="choice-card">
+                  <input type="radio" name="checkingPolicy" value="stop">
+                  <span>Stop checking when the ice melts</span>
+                </label>
+                <label class="choice-card">
+                  <input type="radio" name="checkingPolicy" value="continue" checked>
+                  <span>Keep checking to Day Five</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="action-row">
+              <button type="submit" id="runButton" class="primary">Run 1,000 simulations</button>
+              <button type="button" id="printButton" class="secondary" disabled>Print fridge calendar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel explainer-panel">
+          <p class="section-kicker">The twist</p>
+          <h2>The ice melts on Tuesday. She still needs someone to knock on Friday.</h2>
+          <p>Cold-related risk can lag several days behind the coldest weather. This app does not predict what will happen to Mrs A. It stress-tests whether your plan still notices when a fictional household needs a visit.</p>
+          <p><span class="badge badge-official">OFFICIAL</span> UKHSA estimates 2,788 cold-associated deaths in England in winter 2024–25 (95% CI 2,149–3,438). That is population-level context, not a prediction for a postcode or person.</p>
+          <p><span class="badge badge-modelled">MODELLED</span> Every simulation result is a planning stress test using transparent assumptions.</p>
+        </div>
+      </section>
+
+      <section class="panel results-panel" id="results" aria-labelledby="resultsTitle" hidden>
+        <p class="section-kicker">3 · Freeze it 1,000 times</p>
+        <div class="results-heading">
+          <div>
+            <h2 id="resultsTitle">Does the plan still find her on Day Five?</h2>
+            <p id="runMeta" class="plain-note"></p>
+          </div>
+          <span class="badge badge-modelled" id="resultsProvenance">MODELLED results · SAMPLE weather</span>
+        </div>
+        <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
+
+        <div class="ab-layout">
+          <div class="table-wrap">
+            <table class="results-table">
+              <caption>Paired comparison: same street, weather, seed, and failure streams; only the checking policy changes.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Policy</th>
+                  <th scope="col">Found in 4h</th>
+                  <th scope="col">Found in 12h</th>
+                  <th scope="col">Found in 24h</th>
+                  <th scope="col">Mrs A still unvisited on Day Five</th>
+                </tr>
+              </thead>
+              <tbody id="abRows"></tbody>
+            </table>
+          </div>
+          <aside class="delta-card" id="deltaCard" aria-live="polite"></aside>
+        </div>
+
+        <div class="results-grid">
+          <section aria-labelledby="timelineTitle">
+            <h3 id="timelineTitle">Daily timeline</h3>
+            <div class="timeline" id="timeline"></div>
+          </section>
+          <section aria-labelledby="failureTitle">
+            <h3 id="failureTitle">What breaks the plan most often?</h3>
+            <ol class="failure-list" id="failureList"></ol>
+            <div class="weakest-link" id="weakestLink" aria-live="polite"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="panel honesty-panel" id="honesty" aria-labelledby="honestyTitle">
+        <p class="section-kicker">How do we know?</p>
+        <h2 id="honestyTitle">A stress test, not a prediction.</h2>
+        <div class="honesty-grid">
+          <div>
+            <h3>What the simulation does</h3>
+            <p id="paramCounts" class="plain-note"></p>
+            <p>It uses fixed seeded random streams. The same plan and seed always produce the same result. The A/B comparison is paired: households, weather, and failure draws do not shuffle when the checking policy changes.</p>
+            <p>Cold exposure accumulates first. Need for a visit appears later using a lag shape that peaks around five days after cold weather, then check-ins, escalation, and limited visit capacity decide whether anyone finds it.</p>
+          </div>
+          <div>
+            <h3>What it does not do</h3>
+            <p>It does not predict illness, death, ambulance demand, or what will happen to a real person. It does not use real vulnerable-person locations or send real messages.</p>
+            <p>Not modelled: power cuts, heating breakdowns, care-worker rosters, medicines, hospital care, falls, mental health, informal help already in place, or any real household outcome. The December 2022 replay uses reconstructed weather after the fact, so it cannot show what forecasters, neighbours, or services knew at the time.</p>
+            <p><strong>This is a planning stress test, not a prediction about any person or street.</strong></p>
+          </div>
+        </div>
+        <p class="plain-note"><span class="badge badge-sample">SAMPLE</span> The bundled street and weather are fictional. <span class="badge badge-modelled">MODELLED</span> Simulation outputs come from labelled assumptions. Read the full mirror in <code>docs/ASSUMPTIONS.md</code>.</p>
+      </section>
+    </main>
+    <div class="provenance-dock" role="note" aria-label="Current data provenance"><span class="badge badge-sample">SAMPLE</span> bundled fictional street</div>
+  </div>
+
+  <section id="printCalendar" class="print-calendar" aria-label="Printable Day Five fridge calendar">
+    <h1>Day Five fridge calendar</h1>
+    <p class="print-subtitle">The ice may melt before the risk does. Keep checking.</p>
+    <div class="print-blanks">
+      <p>Resident: __________________________</p>
+      <p>Main contact: ________________________</p>
+      <p>Neighbour: ___________________________</p>
+    </div>
+    <table>
+      <thead><tr><th>Day</th><th>What happens</th><th>What to do</th></tr></thead>
+      <tbody id="printRows"></tbody>
+    </table>
+    <div class="ladder">
+      <h2>If there is no reply</h2>
+      <ol id="printEscalationSteps">
+        <li>Text.</li>
+        <li>Call.</li>
+        <li>Ask the nominated neighbour to knock.</li>
+        <li>Arrange a visit.</li>
+        <li>For medical advice that is not an emergency, call NHS 111.</li>
+        <li>In an emergency, call 999.</li>
+        <li>For a power cut, call 105.</li>
+      </ol>
+    </div>
+    <p id="printProvenance" class="print-provenance"></p>
+  </section>
+
+  <noscript>
+    <div class="noscript-warning">This planner needs JavaScript because the simulation runs in your browser. No account or network is needed for the bundled street.</div>
+  </noscript>
+  <script src="./js/config.js"></script>
+  <script type="module" src="./js/ui/dayfive.js"></script>
+</body>
+</html>

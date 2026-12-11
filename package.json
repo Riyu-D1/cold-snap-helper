@@ -1,0 +1,12 @@
+{
+  "name": "day-five-street-that-freezes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests-js/",
+    "sim": "node tools/sim-summary.mjs",
+    "smoke": "node tools/ui-smoke.mjs",
+    "claims": "node tools/check-claims.mjs",
+    "drills": "node tools/failure-drills.mjs"
+  }
+}
