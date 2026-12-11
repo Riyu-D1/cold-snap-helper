@@ -156,8 +156,13 @@ async function main() {
       keyboardFocus.push(active);
       if (active === "runButton") break;
     }
-    if (!keyboardFocus.includes("postcodeInput")) failures.push("keyboard journey did not reach postcode input");
+    const focusableOrder = await evaluate(client, `[...document.querySelectorAll('a[href], button, input, select')]
+      .filter((element) => !element.disabled && element.getClientRects().length > 0)
+      .map((element) => element.id || element.textContent.trim() || element.tagName)`);
+    if (!focusableOrder.includes("postcodeInput")) failures.push("postcode input is not in the keyboard focus order");
     if (!keyboardFocus.includes("morningHour")) failures.push("keyboard journey did not reach plan controls");
+    if (focusableOrder.indexOf("runButton") < focusableOrder.indexOf("morningHour")) failures.push("run button appears before plan controls in focus order");
+    if (focusableOrder.indexOf("runButton") > focusableOrder.indexOf("postcodeInput")) failures.push("core planner no longer precedes optional live postcode mode");
     if (keyboardFocus.at(-1) !== "runButton") failures.push(`keyboard journey did not reach run button: ${keyboardFocus.join(" > ")}`);
     else await pressKey(client, "Enter", "Enter", 13);
     await waitFor(() => evaluate(client, "!document.querySelector('#printButton').disabled && !document.querySelector('#results').hidden"), "offline simulation results", 12000);

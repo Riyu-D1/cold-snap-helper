@@ -27,6 +27,8 @@ const RUN_COUNT = 1000;
 
 const elements = {
   canvas: document.querySelector("#streetCanvas"),
+  stopCanvas: document.querySelector("#stopStreetCanvas"),
+  continueCanvas: document.querySelector("#continueStreetCanvas"),
   moduleStatus: document.querySelector("#moduleStatus"),
   form: document.querySelector("#planForm"),
   runButton: document.querySelector("#runButton"),
@@ -68,6 +70,8 @@ const elements = {
 const street = generateStreet({ seed: `${DEMO_SEED}:street` });
 const sampleWeather = bundledSampleWeather();
 const renderer = createStreetRenderer(elements.canvas, { street });
+const stopRenderer = elements.stopCanvas ? createStreetRenderer(elements.stopCanvas, { street }) : null;
+const continueRenderer = elements.continueCanvas ? createStreetRenderer(elements.continueCanvas, { street }) : null;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let latest = null;
@@ -95,19 +99,26 @@ function initialStates() {
 function renderStreetFrame(day) {
   currentFrameDay = Math.max(0, Number(day) || 0);
   let states = initialStates();
+  let stopStates = initialStates();
+  let continueStates = initialStates();
   let dateLabel = "before the freeze";
   if (latest) {
     const frame = frameForDay(latest.selected.representative, currentFrameDay);
     states = frame.states;
+    stopStates = frameForDay(latest.stop.representative, currentFrameDay).states;
+    continueStates = frameForDay(latest.cont.representative, currentFrameDay).states;
     const weatherDay = latest.weather.daily[Math.min(currentFrameDay, latest.weather.daily.length - 1)];
     dateLabel = weatherDay ? formatIsoDate(weatherDay.date) : `day ${currentFrameDay}`;
   }
   elements.dayOutput.value = `Day ${currentFrameDay} · ${dateLabel}`;
+  const frameLabel = `Day ${currentFrameDay} · ${dateLabel}`;
   renderer.render({
     states,
     day: currentFrameDay,
-    label: `Day ${currentFrameDay} · ${dateLabel}`,
+    label: frameLabel,
   });
+  stopRenderer?.render({ states: stopStates, day: currentFrameDay, label: frameLabel });
+  continueRenderer?.render({ states: continueStates, day: currentFrameDay, label: frameLabel });
   const summary = `Day ${currentFrameDay}: ${stateSummary(states)}.`;
   elements.stateText.textContent = summary;
   const now = performance.now();
