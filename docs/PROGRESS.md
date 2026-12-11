@@ -360,8 +360,8 @@ status PASS
 viewport 360px wide
 horizontalScroll 360px scrollWidth vs 360px clientWidth
 loadToStreetMs 120
-judgePathMs 1585 browser keyboard-access journey
-navigationLoadEventMs 55
+judgePathMs 1600 browser keyboard-access journey
+navigationLoadEventMs 61
 externalResources []
 offlineJourney abRows 2, timelineDays 12, printRows 12, printPages 1
 reducedMotionInitialFrame Day 11 · 25 Dec
@@ -371,24 +371,24 @@ failures []
 
 THROTTLED=1 node tools/ui-smoke.mjs
 status PASS
-loadToStreetMs 975
-judgePathMs 2553 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
+loadToStreetMs 954
+judgePathMs 2552 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
 printPages 1
 offline service-worker reload PASS
 no external resources and no browser errors
 
 node tools/pointer-perf.mjs
-status PASS, loadToStreetMs 103, pointerJudgePathMs 272, simulationMs 87, parallelSimulation true
+status PASS, loadToStreetMs 100, pointerJudgePathMs 268, simulationMs 86, parallelSimulation true
 
 THROTTLED=1 node tools/pointer-perf.mjs
-status PASS, loadToStreetMs 1014, pointerJudgePathMs 1596, simulationMs 416, parallelSimulation true
+status PASS, loadToStreetMs 1027, pointerJudgePathMs 1563, simulationMs 414, parallelSimulation true
 ```
 
 Performance notes:
 
-- The pointer/tap technical judge path is under 2 seconds even under the throttled mobile profile: 1,596ms measured. The longer 2,553ms `ui-smoke` number is not a tap path; it deliberately tabs through every header and planner control as an accessibility audit before pressing Enter.
+- The pointer/tap technical judge path is under 2 seconds even under the throttled mobile profile: 1,563ms measured. The longer 2,552ms `ui-smoke` number is not a tap path; it deliberately tabs through every header and planner control as an accessibility audit before pressing Enter.
 - `tools/serve-static-gzip.mjs` is test infrastructure only. It serves text assets with gzip so the throttled measurement resembles the production static hosts documented in DEPLOY.md rather than Python's uncompressed development server. The app still requires no build step.
-- Initial uncompressed core text payload measured by the claims audit: 137,777 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
+- Initial uncompressed core text payload measured by the claims audit: 138,411 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
 - Module workers are UI orchestration only. `static/js/sim/` remains byte-for-byte untouched from merged `main`.
 - Service-worker install requests use `cache: "no-cache"` so a versioned redesign cache cannot silently reuse heuristically cached old shell assets. `vercel.json` already serves `sw.js` itself with `cache-control: no-cache`.
 
@@ -409,6 +409,16 @@ GUI verification:
 - The GUI pass found the mobile fixed provenance dock overlapping content; this was fixed afterward by making the dock static end-of-page chrome on narrow screens. Automated mobile smoke was re-run after the fix and passed with no horizontal scroll or browser errors.
 - Reduced-motion runtime behaviour could not be emulated by the GUI agent harness, but the automated browser smoke does run with `prefers-reduced-motion: reduce` and verifies the static final frame (`Day 11 · 25 Dec`), offline reload, large text, and full journey. No manual OS-level reduced-motion check has been performed.
 - The GUI pass observed one environment-level network flake: an invalid-postcode browser request stalled for about 60 seconds before the correct error. Curl returned quickly and no app exception occurred. Fetch/fallback logic was deliberately not changed because the redesign brief forbids touching it.
+
+Post-review hardening after automated review of `44b4caa`:
+
+- Local gzip test server returns 400 for malformed URL encoding instead of crashing (`08cce3e`).
+- Vercel now rewrites root-relative `/fonts/:path*` requests to `/static/fonts/:path*`, so the offline shell can precache fonts when deployed through the documented Vercel routes (`fa94610`).
+- Street introduction stacks below 720px; a 450px browser capture confirms the resident text is no longer clipped (`e04cb79`).
+- Paired canvas screen-reader descriptions update per policy/day with each side's own state counts, verified in browser smoke at Day 7 (`9623019`).
+- Pressing Play on the final frame rewinds to Day 0 and starts playback, including after a reduced-motion run; smoke still verifies the initial reduced-motion frame is static Day 11 (`020116e`).
+- Offline shell cache bumped to `dayfive-shell-2026-12-11-redesign12` after those shell changes (`cf0d6b0`).
+
 
 Redesign definition-of-done status:
 
