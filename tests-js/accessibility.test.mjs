@@ -75,6 +75,7 @@ test("hidden attribute wins over display and shell leaves room for provenance do
 
 
 test("self-hosted redesign fonts are local offline assets", () => {
+  const sw = readFileSync(new URL("../static/sw.js", import.meta.url), "utf8");
   assert.match(css, /font-family: "Geist Sans"/);
   assert.match(css, /font-family: "Geist Mono"/);
   assert.match(css, /font-family: "Doto"/);
