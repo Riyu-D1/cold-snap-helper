@@ -196,6 +196,42 @@ function policyResult(plan, stopAtThaw) {
   });
 }
 
+
+function animatePercentText(element) {
+  if (!element || reducedMotion) return;
+  const finalText = element.textContent.trim();
+  const match = finalText.match(/^(\d+(?:\.\d+)?)%$/);
+  if (!match) return;
+  const finalValue = Number(match[1]);
+  const duration = 620;
+  const started = performance.now();
+  function tick(now) {
+    const progress = Math.min(1, (now - started) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    element.textContent = `${(finalValue * eased).toFixed(1)}%`;
+    if (progress < 1) window.requestAnimationFrame(tick);
+  }
+  element.textContent = "0.0%";
+  window.requestAnimationFrame(tick);
+}
+
+function startRunCounter() {
+  if (reducedMotion) return () => {};
+  const counter = document.createElement("span");
+  counter.className = "run-counter dot-number";
+  counter.textContent = "0";
+  elements.statusMessage.replaceChildren(counter, document.createTextNode(" paired streets freezing under each policy…"));
+  const duration = 700;
+  const started = performance.now();
+  const timer = window.setInterval(() => {
+    const progress = Math.min(1, (performance.now() - started) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    counter.textContent = Math.round(RUN_COUNT * eased).toLocaleString("en-GB");
+    if (progress >= 1) window.clearInterval(timer);
+  }, 40);
+  return () => window.clearInterval(timer);
+}
+
 function resultCell(value) {
   return `<strong>${escapeHtml(value)}</strong><span class="badge badge-modelled">MODELLED</span>`;
 }
@@ -216,10 +252,11 @@ function renderComparison(stop, cont) {
   `;
   }).join("");
   elements.abRows.innerHTML = rows;
+  elements.abRows.querySelectorAll("td strong").forEach(animatePercentText);
 
   const delta = deriveAbDelta(stop, cont);
   elements.deltaCard.innerHTML = delta.available ? `
-    <strong>${escapeHtml(formatPercent(delta.absolute))} fewer left unvisited</strong>
+    <strong><span class="delta-number">${escapeHtml(formatPercent(delta.absolute))}</span><span class="delta-label">fewer left unvisited when checks continue</span></strong>
     <p>${escapeHtml(delta.plainEnglish)}</p>
     <p><span class="badge badge-modelled">MODELLED</span> Paired seeds: same weather, households, and failure streams. Only the checking policy changes.</p>
   ` : `
@@ -227,6 +264,7 @@ function renderComparison(stop, cont) {
     <p>${escapeHtml(delta.plainEnglish)}</p>
     <p><span class="badge badge-modelled">MODELLED</span> Paired seeds still use the same weather, households, and failure streams inside the available horizon.</p>
   `;
+  animatePercentText(elements.deltaCard.querySelector(".delta-number"));
 }
 
 function markerLabels(day) {
@@ -438,7 +476,9 @@ function renderAllResults() {
   elements.dayScrub.disabled = false;
   elements.playPause.disabled = false;
   elements.printButton.disabled = false;
-  renderStreetFrame(0);
+  const initialFrameDay = reducedMotion ? Number(elements.dayScrub.max) : 0;
+  elements.dayScrub.value = String(initialFrameDay);
+  renderStreetFrame(initialFrameDay);
 }
 
 function formatCacheAge(ms) {
@@ -568,7 +608,7 @@ function runSimulation(event) {
   elements.runButton.disabled = true;
   elements.printButton.disabled = true;
   elements.results.hidden = false;
-  elements.statusMessage.textContent = "Freezing the street 1,000 times under each policy…";
+  const stopRunCounter = startRunCounter();
 
   window.setTimeout(() => {
     try {
@@ -588,6 +628,7 @@ function runSimulation(event) {
       console.error(error);
       elements.statusMessage.textContent = "The plan could not be run. Check the controls; the bundled street is still available offline.";
     } finally {
+      stopRunCounter();
       elements.runButton.disabled = false;
     }
   }, 40);

@@ -37,7 +37,7 @@ test("mobile results are stacked and the delta remains sticky", () => {
 
 test("service worker caches only same-origin app-shell assets", () => {
   const sw = readFileSync(new URL("../static/sw.js", import.meta.url), "utf8");
-  assert.match(sw, /dayfive-shell-2026-12-11-redesign1/);
+  assert.match(sw, /dayfive-shell-2026-12-11-redesign2/);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
   assert.doesNotMatch(sw, /open-meteo|postcodes\.io|ukhsa-dashboard/);
   assert.match(sw, /url\.pathname\.startsWith\("\/api\/"\)/);
@@ -82,4 +82,19 @@ test("self-hosted redesign fonts are local offline assets", () => {
   assert.doesNotMatch(css + html, /fonts\.googleapis|fonts\.gstatic/);
   assert.match(sw, /\.\/fonts\/doto-latin-700-normal\.woff2/);
   assert.match(sw, /\.\/fonts\/geist-sans-latin-600-normal\.woff2/);
+});
+
+
+test("reduced motion receives a static final frame and count-ups are presentation-only", () => {
+  assert.match(dayfive, /reducedMotion \? Number\(elements\.dayScrub\.max\) : 0/);
+  assert.match(dayfive, /if \(!element \|\| reducedMotion\) return/);
+  assert.match(dayfive, /delta-number/);
+});
+
+test("redesign palette excludes gradients and purple outside the permitted hero aura", () => {
+  assert.doesNotMatch(css, /linear-gradient|purple|violet|rebeccapurple/i);
+  const radialCount = (css.match(/radial-gradient/g) || []).length;
+  assert.equal(radialCount, 1);
+  assert.match(css, /#F59E0B/);
+  assert.match(css, /#D71921/);
 });
