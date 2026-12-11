@@ -29,6 +29,8 @@ const elements = {
   canvas: document.querySelector("#streetCanvas"),
   stopCanvas: document.querySelector("#stopStreetCanvas"),
   continueCanvas: document.querySelector("#continueStreetCanvas"),
+  stopCanvasAlt: document.querySelector("#stopCanvasAlt"),
+  continueCanvasAlt: document.querySelector("#continueCanvasAlt"),
   moduleStatus: document.querySelector("#moduleStatus"),
   form: document.querySelector("#planForm"),
   runButton: document.querySelector("#runButton"),
@@ -119,6 +121,10 @@ function renderStreetFrame(day) {
   });
   stopRenderer?.render({ states: stopStates, day: currentFrameDay, label: frameLabel });
   continueRenderer?.render({ states: continueStates, day: currentFrameDay, label: frameLabel });
+  if (latest) {
+    elements.stopCanvasAlt.textContent = `${frameLabel} when checking stops at the thaw: ${stateSummary(stopStates)}.`;
+    elements.continueCanvasAlt.textContent = `${frameLabel} when checking continues to Day Five: ${stateSummary(continueStates)}.`;
+  }
   const summary = `Day ${currentFrameDay}: ${stateSummary(states)}.`;
   elements.stateText.textContent = summary;
   const now = performance.now();

@@ -188,6 +188,8 @@ async function main() {
       printRows: document.querySelectorAll('#printRows tr').length,
       dayText: document.querySelector('#dayOutput').value,
       abCanvasWidths: [...document.querySelectorAll('#stopStreetCanvas,#continueStreetCanvas')].map((canvas) => canvas.width),
+      stopCanvasAlt: document.querySelector('#stopCanvasAlt').textContent,
+      continueCanvasAlt: document.querySelector('#continueCanvasAlt').textContent,
       stateText: document.querySelector('#stateText').textContent,
       delta: document.querySelector('#deltaCard').textContent,
       parallelSimulation: window.__parallelSimulation,
@@ -236,6 +238,8 @@ async function main() {
     if (!initialResultFrame.includes("Day 11")) failures.push(`reduced-motion initial frame should be the static final frame: ${initialResultFrame}`);
     if (!after.dayText.includes("Day 7")) failures.push(`day scrub did not land on Day 7: ${after.dayText}`);
     if (after.abCanvasWidths.some((width) => width < 100)) failures.push(`paired comparison canvases did not size after reveal: ${after.abCanvasWidths.join(",")}`);
+    if (!after.stopCanvasAlt.includes("Day 7") || !after.stopCanvasAlt.includes("when checking stops at the thaw")) failures.push(`stop canvas description did not update: ${after.stopCanvasAlt}`);
+    if (!after.continueCanvasAlt.includes("Day 7") || !after.continueCanvasAlt.includes("when checking continues to Day Five")) failures.push(`continue canvas description did not update: ${after.continueCanvasAlt}`);
     if (!after.delta.includes("fewer left unvisited")) failures.push("A/B delta card missing");
     if (printPages !== 1) failures.push(`print calendar should fit one A4 page, got ${printPages || "unknown"} pages`);
     if (external.length > 0) failures.push(`external resources loaded: ${external.join(", ")}`);
