@@ -1097,6 +1097,14 @@ button:disabled {
   .hero-cta {
     width: 100%;
   }
+
+  .street-intro {
+    grid-template-columns: 1fr;
+  }
+
+  .street-intro .plain-note {
+    grid-column: auto;
+  }
 }
 
 @media (max-width: 430px) {
