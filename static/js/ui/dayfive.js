@@ -509,7 +509,6 @@ function renderExtraCheckIns(checkIns) {
       <button type="button" class="secondary" data-remove-extra>Remove extra check</button>
     </div>
   `).join("");
-  updatePlanSummary();
 }
 
 function syncPlanToForm(plan) {
@@ -528,6 +527,7 @@ function syncPlanToForm(plan) {
   if ([2, 4, 6].includes(firstDelay)) document.querySelector("#escalationDelay").value = String(firstDelay);
   const order = plan.escalation.slice(0, 2).map((step) => step.channel).join("-");
   if (order === "call-knock" || order === "knock-call") document.querySelector("#escalationOrder").value = order;
+  updatePlanSummary();
 }
 
 async function applySuggestionAndRerun() {
