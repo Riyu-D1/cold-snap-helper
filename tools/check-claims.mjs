@@ -72,6 +72,7 @@ const initialPayload = [
   "static/js/config.js",
   "static/js/ui/dayfive.js",
   "static/js/ui/journey-logic.js",
+  "static/js/ui/simulation-worker.js",
   "static/js/render/street-canvas.js",
   "static/js/sim/engine.js",
   "static/js/sim/params.js",

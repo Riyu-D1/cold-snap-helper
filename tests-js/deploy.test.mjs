@@ -10,6 +10,7 @@ test("Vercel static routes and service-worker cache headers are configured", () 
   assert.equal(rewrites.get("/styles.css"), "/static/styles.css");
   assert.equal(rewrites.get("/sw.js"), "/static/sw.js");
   assert.equal(rewrites.get("/js/:path*"), "/static/js/:path*");
+  assert.equal(rewrites.get("/fonts/:path*"), "/static/fonts/:path*");
   assert.ok(config.headers.some((entry) => entry.source === "/sw.js" && entry.headers.some((header) => header.key === "cache-control" && header.value === "no-cache")));
 });
 

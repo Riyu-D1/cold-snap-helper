@@ -27,10 +27,24 @@ const RUN_COUNT = 1000;
 
 const elements = {
   canvas: document.querySelector("#streetCanvas"),
+  stopCanvas: document.querySelector("#stopStreetCanvas"),
+  continueCanvas: document.querySelector("#continueStreetCanvas"),
+  stopCanvasAlt: document.querySelector("#stopCanvasAlt"),
+  continueCanvasAlt: document.querySelector("#continueCanvasAlt"),
   moduleStatus: document.querySelector("#moduleStatus"),
   form: document.querySelector("#planForm"),
   runButton: document.querySelector("#runButton"),
   printButton: document.querySelector("#printButton"),
+  skipRunButton: document.querySelector("#skipRunButton"),
+  runCounter: document.querySelector("#runCounter"),
+  runCanvas: document.querySelector("#runStreetCanvas"),
+  planInstrument: document.querySelector(".plan-instrument"),
+  planSummary: document.querySelector("#planSummary"),
+  planTimeline: document.querySelector("#planTimeline"),
+  planDecision: document.querySelector("#planDecision"),
+  scheduleFeedback: document.querySelector("#scheduleFeedback"),
+  escalationFeedback: document.querySelector("#escalationFeedback"),
+  capacityFeedback: document.querySelector("#capacityFeedback"),
   playPause: document.querySelector("#playPause"),
   dayScrub: document.querySelector("#dayScrub"),
   dayOutput: document.querySelector("#dayOutput"),
@@ -68,6 +82,9 @@ const elements = {
 const street = generateStreet({ seed: `${DEMO_SEED}:street` });
 const sampleWeather = bundledSampleWeather();
 const renderer = createStreetRenderer(elements.canvas, { street });
+const stopRenderer = elements.stopCanvas ? createStreetRenderer(elements.stopCanvas, { street }) : null;
+const continueRenderer = elements.continueCanvas ? createStreetRenderer(elements.continueCanvas, { street }) : null;
+const runRenderer = elements.runCanvas ? createStreetRenderer(elements.runCanvas, { street }) : null;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let latest = null;
@@ -95,19 +112,30 @@ function initialStates() {
 function renderStreetFrame(day) {
   currentFrameDay = Math.max(0, Number(day) || 0);
   let states = initialStates();
+  let stopStates = initialStates();
+  let continueStates = initialStates();
   let dateLabel = "before the freeze";
   if (latest) {
     const frame = frameForDay(latest.selected.representative, currentFrameDay);
     states = frame.states;
+    stopStates = frameForDay(latest.stop.representative, currentFrameDay).states;
+    continueStates = frameForDay(latest.cont.representative, currentFrameDay).states;
     const weatherDay = latest.weather.daily[Math.min(currentFrameDay, latest.weather.daily.length - 1)];
     dateLabel = weatherDay ? formatIsoDate(weatherDay.date) : `day ${currentFrameDay}`;
   }
   elements.dayOutput.value = `Day ${currentFrameDay} · ${dateLabel}`;
+  const frameLabel = `Day ${currentFrameDay} · ${dateLabel}`;
   renderer.render({
     states,
     day: currentFrameDay,
-    label: `Day ${currentFrameDay} · ${dateLabel}`,
+    label: frameLabel,
   });
+  stopRenderer?.render({ states: stopStates, day: currentFrameDay, label: frameLabel });
+  continueRenderer?.render({ states: continueStates, day: currentFrameDay, label: frameLabel });
+  if (latest) {
+    elements.stopCanvasAlt.textContent = `${frameLabel} when checking stops at the thaw: ${stateSummary(stopStates)}.`;
+    elements.continueCanvasAlt.textContent = `${frameLabel} when checking continues to Day Five: ${stateSummary(continueStates)}.`;
+  }
   const summary = `Day ${currentFrameDay}: ${stateSummary(states)}.`;
   elements.stateText.textContent = summary;
   const now = performance.now();
@@ -126,6 +154,10 @@ function stopPlaying() {
 function startPlaying() {
   if (!latest) return;
   stopPlaying();
+  if (currentFrameDay >= Number(elements.dayScrub.max)) {
+    elements.dayScrub.value = "0";
+    renderStreetFrame(0);
+  }
   elements.playPause.textContent = "Pause";
   playTimer = window.setInterval(() => {
     if (currentFrameDay >= Number(elements.dayScrub.max)) {
@@ -185,6 +217,195 @@ function policyResult(plan, stopAtThaw) {
   });
 }
 
+function workerPolicyResult(plan, stopAtThaw) {
+  return new Promise((resolve, reject) => {
+    let worker;
+    try {
+      worker = new Worker(new URL("./simulation-worker.js", import.meta.url), { type: "module" });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      worker.terminate();
+      reject(new Error("simulation worker timed out"));
+    }, 15000);
+    worker.addEventListener("message", (event) => {
+      window.clearTimeout(timeout);
+      worker.terminate();
+      if (event.data.error) reject(new Error(event.data.error));
+      else resolve(event.data.result);
+    }, { once: true });
+    worker.addEventListener("error", () => {
+      window.clearTimeout(timeout);
+      worker.terminate();
+      reject(new Error("simulation worker failed"));
+    }, { once: true });
+    worker.postMessage({
+      weather: activeWeather,
+      plan,
+      stopAtThaw,
+      runs: RUN_COUNT,
+      seed: DEMO_SEED,
+      streetSeed: `${DEMO_SEED}:street`,
+    });
+  });
+}
+
+async function pairedPolicyResults(plan) {
+  if (!window.Worker) return [policyResult(plan, true), policyResult(plan, false)];
+  try {
+    const results = await Promise.all([
+      workerPolicyResult(plan, true),
+      workerPolicyResult(plan, false),
+    ]);
+    window.__parallelSimulation = true;
+    return results;
+  } catch (error) {
+    window.__parallelSimulation = `fallback: ${error.message}`;
+    return [policyResult(plan, true), policyResult(plan, false)];
+  }
+}
+
+
+function animatePercentText(element) {
+  if (!element || reducedMotion) return;
+  const finalText = element.textContent.trim();
+  const match = finalText.match(/^(\d+(?:\.\d+)?)%$/);
+  if (!match) return;
+  const finalValue = Number(match[1]);
+  const duration = 620;
+  const started = performance.now();
+  function tick(now) {
+    const progress = Math.min(1, (now - started) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    element.textContent = `${(finalValue * eased).toFixed(1)}%`;
+    if (progress < 1) window.requestAnimationFrame(tick);
+  }
+  element.textContent = "0.0%";
+  window.requestAnimationFrame(tick);
+}
+
+function renderFreezeProgress(progress) {
+  const maxDay = Math.max(1, Number(elements.dayScrub.max) || 11);
+  const frameDay = Math.min(maxDay, Math.floor(progress * maxDay));
+  const frame = {
+    states: initialStates(),
+    day: frameDay,
+    label: `Freezing · ${Math.round(progress * RUN_COUNT).toLocaleString("en-GB")} of ${RUN_COUNT.toLocaleString("en-GB")} paired streets`,
+  };
+  renderer.render(frame);
+  stopRenderer?.render(frame);
+  continueRenderer?.render(frame);
+  runRenderer?.render(frame);
+}
+
+function startRunCounter() {
+  if (reducedMotion) return { done: Promise.resolve(), stop() {} };
+  const counter = elements.runCounter;
+  const skip = elements.skipRunButton;
+  counter.hidden = false;
+  skip.hidden = false;
+  if (elements.runCanvas) elements.runCanvas.hidden = false;
+  elements.planInstrument?.classList.add("is-running");
+  elements.form?.classList.add("is-running");
+  counter.textContent = "0";
+  elements.statusMessage.textContent = "Freezing paired streets under each policy. Skip shows the seeded result as soon as the worker finishes.";
+  const duration = 520;
+  const started = performance.now();
+  let timer = null;
+  let resolveDone;
+  const done = new Promise((resolve) => {
+    resolveDone = resolve;
+  });
+  const finish = () => {
+    if (timer) window.clearInterval(timer);
+    timer = null;
+    counter.textContent = RUN_COUNT.toLocaleString("en-GB");
+    renderFreezeProgress(1);
+    resolveDone();
+  };
+  const onSkip = () => finish();
+  skip.addEventListener("click", onSkip, { once: true });
+  timer = window.setInterval(() => {
+    const progress = Math.min(1, (performance.now() - started) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    counter.textContent = Math.round(RUN_COUNT * eased).toLocaleString("en-GB");
+    renderFreezeProgress(eased);
+    if (progress >= 1) finish();
+  }, 40);
+  renderFreezeProgress(0);
+  return {
+    done,
+    stop() {
+      if (timer) window.clearInterval(timer);
+      skip.removeEventListener("click", onSkip);
+      skip.hidden = true;
+      counter.hidden = true;
+      if (elements.runCanvas) elements.runCanvas.hidden = true;
+      elements.planInstrument?.classList.remove("is-running");
+      elements.form?.classList.remove("is-running");
+    },
+  };
+}
+
+function hourLabel(hour) {
+  return `${String(hour).padStart(2, "0")}:00`;
+}
+
+function updatePlanSummary() {
+  if (!elements.planSummary) return;
+  const plan = readPlanFromForm();
+  const checks = [...plan.checkIns].sort((a, b) => a.hour - b.hour);
+  const delay = plan.escalation[0]?.delayHours || 2;
+  const escalationNames = { call: "call", knock: "neighbour knock", text: "text", visit: "visit" };
+  const escalationText = plan.escalation.map((step) => `${escalationNames[step.channel] || step.channel} after ${step.delayHours}h`).join(" · ");
+  elements.planSummary.innerHTML = [
+    ...checks.map((check, index) => `<li><strong>${hourLabel(check.hour)} ${escapeHtml(check.channel)}</strong><span>${index === 0 ? "First scheduled contact with Mrs A." : "Scheduled repeat contact."}</span></li>`),
+    `<li><strong>No reply ladder</strong><span>${escapeHtml(escalationText)}. A reply before the cutoff still arranges the visit.</span></li>`,
+    `<li><strong>${plan.visitCapacityPerDay} routine visits/day</strong><span>Extra demand queues behind earlier visits.</span></li>`,
+    `<li><strong>${plan.selectedPolicy === "stop" ? "Stop at thaw" : "Continue to Day Five"}</strong><span>${plan.selectedPolicy === "stop" ? "New routine escalation ends when the ice melts." : "Checking continues through the lagged-risk day."}</span></li>`,
+  ].join("");
+  const checkHours = new Set(checks.map((check) => check.hour));
+  const escalationHours = new Set();
+  for (const check of checks) {
+    for (const step of plan.escalation) {
+      const hour = (check.hour + step.delayHours) % 24;
+      escalationHours.add(hour);
+    }
+  }
+  elements.planTimeline.innerHTML = Array.from({ length: 24 }, (_, hour) => {
+    const classes = [];
+    const parts = [];
+    if (escalationHours.has(hour)) {
+      classes.push("plan-escalation");
+      parts.push("escalation step");
+    }
+    if (checkHours.has(hour)) {
+      classes.push("plan-check");
+      parts.push("scheduled check");
+    }
+    if (hour >= 9 && hour < 17 && plan.visitCapacityPerDay > 0) {
+      classes.push("plan-capacity");
+      parts.push("routine visit hours");
+    }
+    const label = parts.length ? `${hourLabel(hour)} · ${parts.join(" + ")}` : hourLabel(hour);
+    return `<span class="${classes.join(" ")}" title="${label}"></span>`;
+  }).join("");
+  elements.planDecision.textContent = plan.selectedPolicy === "stop"
+    ? `Current choice: check-ins at ${checks.map((check) => hourLabel(check.hour)).join(" and ")}, then stop new routine escalation after the thaw. The comparison will test what that costs Mrs A on Day Five.`
+    : `Current choice: check-ins at ${checks.map((check) => hourLabel(check.hour)).join(" and ")}, with routine escalation continuing to Day Five.`;
+  if (elements.scheduleFeedback) {
+    elements.scheduleFeedback.textContent = `Scheduled contact: ${checks.map((check) => `${hourLabel(check.hour)} by ${check.channel}`).join(" · ")}.`;
+  }
+  if (elements.escalationFeedback) {
+    elements.escalationFeedback.textContent = `If there is no reply: ${escalationText}.`;
+  }
+  if (elements.capacityFeedback) {
+    elements.capacityFeedback.textContent = `${plan.visitCapacityPerDay} routine visits each day · ${plan.selectedPolicy === "stop" ? "stop new escalation at thaw" : "continue checking to Day Five"}.`;
+  }
+}
+
 function resultCell(value) {
   return `<strong>${escapeHtml(value)}</strong><span class="badge badge-modelled">MODELLED</span>`;
 }
@@ -205,10 +426,11 @@ function renderComparison(stop, cont) {
   `;
   }).join("");
   elements.abRows.innerHTML = rows;
+  elements.abRows.querySelectorAll("td strong").forEach(animatePercentText);
 
   const delta = deriveAbDelta(stop, cont);
   elements.deltaCard.innerHTML = delta.available ? `
-    <strong>${escapeHtml(formatPercent(delta.absolute))} fewer left unvisited</strong>
+    <strong><span class="delta-number">${escapeHtml(formatPercent(delta.absolute))}</span><span class="delta-label">fewer left unvisited when checks continue</span></strong>
     <p>${escapeHtml(delta.plainEnglish)}</p>
     <p><span class="badge badge-modelled">MODELLED</span> Paired seeds: same weather, households, and failure streams. Only the checking policy changes.</p>
   ` : `
@@ -216,6 +438,7 @@ function renderComparison(stop, cont) {
     <p>${escapeHtml(delta.plainEnglish)}</p>
     <p><span class="badge badge-modelled">MODELLED</span> Paired seeds still use the same weather, households, and failure streams inside the available horizon.</p>
   `;
+  animatePercentText(elements.deltaCard.querySelector(".delta-number"));
 }
 
 function markerLabels(day) {
@@ -284,13 +507,13 @@ function renderExtraCheckIns(checkIns) {
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
   elements.extraCheckIns.innerHTML = checkIns.map((check, index) => `
     <div class="control-row" data-extra-check${check.addedBySuggestion ? ' data-added-by-suggestion="true"' : ""}>
-      <label>Extra check ${index + 1}
-        <select data-extra-hour>
+      <label><span>Extra check ${index + 1}</span>
+        <select data-extra-hour name="extraHour${index + 1}">
           ${hours.map((hour) => `<option value="${hour}"${hour === check.hour ? " selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`).join("")}
         </select>
       </label>
-      <label>Channel
-        <select data-extra-channel>
+      <label><span>Channel</span>
+        <select data-extra-channel name="extraChannel${index + 1}">
           ${["text", "call", "knock"].map((channel) => `<option value="${channel}"${channel === check.channel ? " selected" : ""}>${channel === "knock" ? "neighbour knock" : channel}</option>`).join("")}
         </select>
       </label>
@@ -315,15 +538,16 @@ function syncPlanToForm(plan) {
   if ([2, 4, 6].includes(firstDelay)) document.querySelector("#escalationDelay").value = String(firstDelay);
   const order = plan.escalation.slice(0, 2).map((step) => step.channel).join("-");
   if (order === "call-knock" || order === "knock-call") document.querySelector("#escalationOrder").value = order;
+  updatePlanSummary();
 }
 
-function applySuggestionAndRerun() {
+async function applySuggestionAndRerun() {
   if (!latest?.suggestion?.change) return;
   const before = latest.selected;
   const improvedPlan = applyWeakestLinkChange(latest.plan, latest.suggestion.change);
   syncPlanToForm(improvedPlan);
-  const stop = policyResult(improvedPlan, true);
-  const cont = policyResult(improvedPlan, false);
+  elements.statusMessage.textContent = "Re-running the same seeded freeze with the suggested change…";
+  const [stop, cont] = await pairedPolicyResults(improvedPlan);
   const improvedSelected = improvedPlan.selectedPolicy === "stop" ? stop : cont;
   latest = {
     stop,
@@ -383,7 +607,7 @@ async function runReplay() {
 function renderCalendar(result, plan) {
   const rows = calendarPlanRows(result);
   elements.printRows.innerHTML = rows.map((row) => `
-    <tr>
+    <tr class="${/Day Five|ice starts melting|thaw/i.test(row.marker || "") ? "print-key-day" : ""}">
       <td>Day ${row.day}<br>${escapeHtml(row.date)}</td>
       <td>${escapeHtml(row.marker || "cold snap watch")}</td>
       <td>${escapeHtml(row.action)}</td>
@@ -427,7 +651,13 @@ function renderAllResults() {
   elements.dayScrub.disabled = false;
   elements.playPause.disabled = false;
   elements.printButton.disabled = false;
-  renderStreetFrame(0);
+  stopRenderer?.resize();
+  continueRenderer?.resize();
+  const initialFrameDay = reducedMotion ? Number(elements.dayScrub.max) : 0;
+  const overviewFrameDay = reducedMotion ? initialFrameDay : Number(elements.dayScrub.max);
+  elements.dayScrub.value = String(overviewFrameDay);
+  renderStreetFrame(overviewFrameDay);
+  updateDeltaCompact();
 }
 
 function formatCacheAge(ms) {
@@ -441,11 +671,11 @@ function formatCacheAge(ms) {
 
 function updateProvenanceDock() {
   if (activeWeather.provenance === "LIVE") {
-    elements.provenanceDock.innerHTML = `<span class="badge badge-live">LIVE</span> ${escapeHtml(activeWeather.place)}`;
+    if (elements.provenanceDock) elements.provenanceDock.innerHTML = `<span class="badge badge-live">LIVE</span> ${escapeHtml(activeWeather.place)}`;
   } else if (activeWeather.provenance === "OFFICIAL") {
-    elements.provenanceDock.innerHTML = `<span class="badge badge-official">OFFICIAL</span> December 2022 weather replay · <span class="badge badge-sample">SAMPLE</span> households`;
+    if (elements.provenanceDock) elements.provenanceDock.innerHTML = `<span class="badge badge-official">OFFICIAL</span> December 2022 weather replay · <span class="badge badge-sample">SAMPLE</span> households`;
   } else {
-    elements.provenanceDock.innerHTML = `<span class="badge badge-sample">SAMPLE</span> bundled fictional street`;
+    if (elements.provenanceDock) elements.provenanceDock.innerHTML = `<span class="badge badge-sample">SAMPLE</span> bundled fictional street`;
   }
 }
 
@@ -463,11 +693,21 @@ function renderWeatherPanel(place, weather, cacheState, cacheAgeMs) {
   const imd = liveWeatherModule.imdContext(place);
   const firstDate = weather.daily[0]?.date || "unknown";
   const lastDate = weather.daily[weather.daily.length - 1]?.date || "unknown";
+  const finiteDaily = weather.daily.filter((day) => Number.isFinite(day.tempMinC) && Number.isFinite(day.tempMaxC));
+  const coldest = finiteDaily.reduce((lowest, day) => (day.tempMinC < lowest.tempMinC ? day : lowest), finiteDaily[0] || null);
+  const mildest = finiteDaily.reduce((warmest, day) => (day.tempMaxC > warmest.tempMaxC ? day : warmest), finiteDaily[0] || null);
+  const temperatureStrip = coldest && mildest ? `
+    <div class="temp-strip" aria-label="Forecast temperature range">
+      <div><span class="dot-number">${coldest.tempMinC.toFixed(1)}°</span><span class="metric-label">coldest night ${escapeHtml(formatIsoDate(coldest.date))}</span></div>
+      <div><span class="dot-number">${mildest.tempMaxC.toFixed(1)}°</span><span class="metric-label">mildest day ${escapeHtml(formatIsoDate(mildest.date))}</span></div>
+    </div>
+  ` : "";
   elements.weatherPanel.innerHTML = `
     <h3><span class="badge badge-live">LIVE</span> Forecast weather</h3>
     <p>${escapeHtml(weather.place)}</p>
     <p>Fetched ${escapeHtml(weather.fetchedAt)} · ${escapeHtml(formatCacheAge(cacheAgeMs))}${cacheState === "live-fetch" ? "" : ` · ${escapeHtml(cacheState.replaceAll("-", " "))}`}</p>
     <p>Forecast covers ${escapeHtml(formatIsoDate(firstDate))} to ${escapeHtml(formatIsoDate(lastDate))}. Any model output remains a planning stress test, not a forecast of a person.</p>
+    ${temperatureStrip}
     ${Array.isArray(weather.warnings) && weather.warnings.length ? `<p class="small-text">${escapeHtml(weather.warnings.join(" "))}</p>` : ""}
     <p><span class="badge badge-live">LIVE</span> ${escapeHtml(imd.message)}</p>
   `;
@@ -557,12 +797,13 @@ function runSimulation(event) {
   elements.runButton.disabled = true;
   elements.printButton.disabled = true;
   elements.results.hidden = false;
-  elements.statusMessage.textContent = "Freezing the street 1,000 times under each policy…";
+  const runSequence = startRunCounter();
 
-  window.setTimeout(() => {
+  window.setTimeout(async () => {
     try {
-      const stop = policyResult(plan, true);
-      const cont = policyResult(plan, false);
+      const simulationStarted = performance.now();
+      const [stop, cont] = await pairedPolicyResults(plan);
+      window.__simulationMs = performance.now() - simulationStarted;
       latest = {
         stop,
         cont,
@@ -570,6 +811,7 @@ function runSimulation(event) {
         plan,
         weather: activeWeather,
       };
+      await runSequence.done;
       elements.statusMessage.textContent = "Results ready. Numbers are modelled stress-test outcomes, not predictions.";
       renderAllResults();
       elements.results.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
@@ -577,9 +819,16 @@ function runSimulation(event) {
       console.error(error);
       elements.statusMessage.textContent = "The plan could not be run. Check the controls; the bundled street is still available offline.";
     } finally {
+      runSequence.stop();
       elements.runButton.disabled = false;
     }
   }, 40);
+}
+
+function updateDeltaCompact() {
+  if (!elements.deltaCard || !elements.results || elements.results.hidden) return;
+  const compact = window.innerWidth <= 430 && window.scrollY > elements.results.offsetTop + 280;
+  elements.deltaCard.classList.toggle("delta-compact", compact);
 }
 
 function setLargeText(enabled) {
@@ -624,8 +873,14 @@ function init() {
   elements.extraCheckIns.addEventListener("click", (event) => {
     if (event.target.closest("[data-remove-extra]")) {
       event.target.closest("[data-extra-check]").remove();
+      updatePlanSummary();
     }
   });
+  elements.form.addEventListener("input", updatePlanSummary);
+  elements.form.addEventListener("change", updatePlanSummary);
+  updatePlanSummary();
+  window.addEventListener("scroll", updateDeltaCompact, { passive: true });
+  window.addEventListener("resize", updateDeltaCompact);
   elements.form.addEventListener("submit", runSimulation);
   elements.playPause.addEventListener("click", () => {
     if (playTimer) stopPlaying();
@@ -647,7 +902,11 @@ function init() {
     acc[entry.basis] = (acc[entry.basis] || 0) + 1;
     return acc;
   }, {});
-  elements.paramCounts.textContent = `Parameter register: ${counts.source || 0} sourced entries and ${counts.assumption || 0} explicit assumptions. Exact weights and failure probabilities are assumptions unless a citation is shown in docs/ASSUMPTIONS.md.`;
+  elements.paramCounts.innerHTML = [
+    `<span><strong class="dot-number">${counts.source || 0}</strong><em>sourced entries</em></span>`,
+    `<span><strong class="dot-number">${counts.assumption || 0}</strong><em>explicit assumptions</em></span>`,
+    `<span><strong class="dot-number">${RUN_COUNT.toLocaleString("en-GB")}</strong><em>paired freezes per policy</em></span>`,
+  ].join("");
   updateProvenanceDock();
   elements.moduleStatus.hidden = true;
 }

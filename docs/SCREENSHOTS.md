@@ -1,19 +1,26 @@
-# Devpost screenshot gallery
+# Devpost screenshot evidence
 
-Captured with `node tools/capture-screenshots.mjs` at a 390×844 phone-sized viewport unless noted. Each image makes one argument.
+The current gallery is the rebuilt interface captured with `node tools/visual-capture.mjs docs/screenshots/rebuild-after`. Twelve journey states are captured at four widths: 1440px, 1024px, 768px and 390px. Files follow `NN-state-WIDTHpx.png`.
 
-1. `docs/screenshots/01-street-hero-mobile.jpg` — the app opens on the street itself: cool blue windows, the road, and Mrs A highlighted; no login or setup.
-2. `docs/screenshots/02-plan-builder.jpg` — the plan is a small set of plain-English choices a neighbour or volunteer organiser could actually make.
-3. `docs/screenshots/03-paired-ab-delta.jpg` — the paired A/B result lands the core line: continuing to Day Five leaves fewer people unvisited under the same seeded freeze.
-4. `docs/screenshots/04-day-five-street.jpg` — the street is a legible state machine, not decoration: needs, queued visits, visits, and still-unvisited homes are visible with text equivalents.
-5. `docs/screenshots/05-failure-weakest-link.jpg` — the app says what breaks the plan most often instead of hiding failure inside one score.
-6. `docs/screenshots/06-weakest-link-delta.jpg` — one transparent suggested change is applied and re-run; even a small improvement is shown honestly.
-7. `docs/screenshots/07-december-2022-replay.jpg` — the same street is stress-tested through bundled December 2022 ERA5 weather, with reconstructed-weather and modelled-household labels.
-8. `docs/screenshots/08-honesty-panel.jpg` — the “How do we know?” panel is one click away and states the planning-stress-test limit plainly.
-9. `docs/screenshots/09-large-text.jpg` — the persisted large-text mode keeps the one-handed mobile journey usable.
-10. `docs/screenshots/10-live-postcode-context.jpg` — optional live postcode weather and local context are additive, labelled, and never required for the offline core.
-11. `docs/screenshots/11-print-fridge-calendar.jpg` — captured at A4-like proportions: the output is a practical one-page fridge calendar with blank names, check days, escalation ladder, and provenance.
+| State | What it must prove |
+|---|---|
+| `01-landing` | Headline, street, one action, dot-matrix scale, and Mrs A are understandable immediately. |
+| `02-planner` | The plan builder is an operational instrument, with the run action visible rather than buried. |
+| `03-plan-feedback` | Editing the plan visibly changes the plaintext feedback/readout before simulation. |
+| `04-running` | The 1,000-freeze count and the freezing street are synchronized; Skip is available; no spinner. |
+| `05-results` | One enormous reliability number and one plain sentence carry the product alone. |
+| `06-paired-streets` | Stop-at-thaw and continue-to-Day-Five streets visibly diverge after the thaw. |
+| `07-failure-modes` | Failure modes are ranked operationally, with one honest weakest-link rerun action. |
+| `08-live` | Live mode explains direct browser fetching and labels additive context without becoming required. |
+| `09-replay` | December 2022 is a bounded historical replay with an evidentiary weather trace. |
+| `10-honesty` | Provenance, assumptions, ethics and non-prediction boundaries are explicit. |
+| `11-large-text` | Large-text mode remains usable and aligned. |
+| `12-print` | The fridge calendar is a designed one-page artifact with blanks and escalation, not an afterthought. |
 
-12. `docs/screenshots/12-devpost-thumbnail.jpg` — 1280×720 thumbnail candidate combining the street, Day Five title, and the paired A/B result.
+The pre-rebuild comparison set is preserved in `docs/screenshots/rebuild-before/`; it is evidence for the critique in `docs/PROGRESS.md`, not part of the submission gallery.
 
-The screenshots are evidence of states, not substitutes for the tests. Test evidence is in `docs/PROGRESS.md`.
+`docs/screenshots/12-devpost-thumbnail.jpg` is the regenerated 1280×720 thumbnail candidate. It is composed from the new hero street by `python3 tools/make-thumbnail.py`.
+
+The older root-level JPEG gallery was removed because it no longer represented the rebuilt interface.
+
+Screenshots are evidence of states, not substitutes for tests. Test evidence is in `docs/PROGRESS.md`.
