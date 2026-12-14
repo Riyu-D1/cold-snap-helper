@@ -388,7 +388,7 @@ Performance notes:
 
 - The pointer/tap technical judge path is under 2 seconds even under the throttled mobile profile: 1,563ms measured. The longer 2,552ms `ui-smoke` number is not a tap path; it deliberately tabs through every header and planner control as an accessibility audit before pressing Enter.
 - `tools/serve-static-gzip.mjs` is test infrastructure only. It serves text assets with gzip so the throttled measurement resembles the production static hosts documented in DEPLOY.md rather than Python's uncompressed development server. The app still requires no build step.
-- Initial uncompressed core text payload measured by the claims audit after the final rebuilt interface and review fixes: 181,208 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
+- Initial uncompressed core text payload measured by the claims audit after the final rebuilt interface and review fixes: 181,233 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
 - Module workers are UI orchestration only. `static/js/sim/` remains byte-for-byte untouched from merged `main`.
 - Service-worker install requests use `cache: "no-cache"` so a versioned redesign cache cannot silently reuse heuristically cached old shell assets. `vercel.json` already serves `sw.js` itself with `cache-control: no-cache`.
 
@@ -577,8 +577,8 @@ node --test tests-js/
 
 node tools/ui-smoke.mjs
 status PASS
-loadToStreetMs 161
-judgePathMs 1738 strict keyboard-access audit path
+loadToStreetMs 134
+judgePathMs 1677 strict keyboard-access audit path
 printPages 1
 externalResources []
 offline service-worker reload PASS
@@ -586,8 +586,8 @@ failures []
 
 THROTTLED=1 node tools/ui-smoke.mjs
 status PASS
-loadToStreetMs 1157
-judgePathMs 2942 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
+loadToStreetMs 1083
+judgePathMs 2770 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
 printPages 1
 offline service-worker reload PASS
 externalResources []
@@ -595,27 +595,27 @@ failures []
 
 node tools/pointer-perf.mjs
 status PASS
-loadToStreetMs 127
-pointerJudgePathMs 707
-simulationMs 142.2
+loadToStreetMs 131
+pointerJudgePathMs 711
+simulationMs 130.9
 parallelSimulation true
 
 THROTTLED=1 node tools/pointer-perf.mjs
 status PASS
-loadToStreetMs 1117
-pointerJudgePathMs 1763
-simulationMs 436.5
+loadToStreetMs 1075
+pointerJudgePathMs 1706
+simulationMs 441.0
 parallelSimulation true
 
 node tools/check-claims.mjs
 Result: PASS — all checked quoted simulation/replay numbers match fresh runs.
-Initial core payload 181208 bytes uncompressed.
+Initial core payload 181233 bytes uncompressed.
 
 node tools/failure-drills.mjs
 Overall: PASS — 12/12 drills passed.
 ```
 
-The 2,942ms throttled `ui-smoke` number is the deliberately strict keyboard-access audit path that tabs through planner controls. The actual pointer/tap judge path under the same throttled mobile profile is 1,763ms, satisfying the under-about-2s requirement.
+The 2,770ms throttled `ui-smoke` number is the deliberately strict keyboard-access audit path that tabs through planner controls. The actual pointer/tap judge path under the same throttled mobile profile is 1,706ms, satisfying the under-about-2s requirement.
 
 Final GUI verification:
 
@@ -680,3 +680,10 @@ The fresh review of commit `726f148` found three follow-on bugs, all caused or e
 
 
 The final 48-capture set, Devpost thumbnail, claims audit, and verification table were regenerated again after this second review round.
+
+
+### Focused GUI regression after review round 2, 14 Dec 2026
+
+The testing agent reran the six focused browser checks against commit `f4bae02` with recording `/home/ubuntu/screencasts/rec-regression-f4bae02/rec-regression-f4bae02-edited.mp4`. Passed: 1024×768 landing clearance and DAY 0 summary; large-text scrolling without silent clipping; replay zero-line plausibility; overnight escalation at 02:00; combined check/escalation display at 17:00; weakest-link readout synchronization; offline reload and narrow mobile sanity. It also confirmed the December 2022 replay end-to-end with OFFICIAL provenance and zero observed console errors.
+
+It found one cosmetic defect: at 1024×768 in large-text mode, the huge dotted delta numeral could overlap its caption. Fixed by adding glyph-overhang padding to `.delta-number`; a browser recheck shows clear separation. Evidence screenshots remain in `/home/ubuntu/screenshots/` and the regression recording path above.
