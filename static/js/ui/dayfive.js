@@ -636,6 +636,7 @@ function renderAllResults() {
   const overviewFrameDay = reducedMotion ? initialFrameDay : Number(elements.dayScrub.max);
   elements.dayScrub.value = String(overviewFrameDay);
   renderStreetFrame(overviewFrameDay);
+  updateDeltaCompact();
 }
 
 function formatCacheAge(ms) {
@@ -803,6 +804,12 @@ function runSimulation(event) {
   }, 40);
 }
 
+function updateDeltaCompact() {
+  if (!elements.deltaCard || !elements.results || elements.results.hidden) return;
+  const compact = window.innerWidth <= 430 && window.scrollY > elements.results.offsetTop + 280;
+  elements.deltaCard.classList.toggle("delta-compact", compact);
+}
+
 function setLargeText(enabled) {
   document.documentElement.classList.toggle("large-text", enabled);
   elements.textSizeToggle.setAttribute("aria-pressed", String(enabled));
@@ -851,6 +858,8 @@ function init() {
   elements.form.addEventListener("input", updatePlanSummary);
   elements.form.addEventListener("change", updatePlanSummary);
   updatePlanSummary();
+  window.addEventListener("scroll", updateDeltaCompact, { passive: true });
+  window.addEventListener("resize", updateDeltaCompact);
   elements.form.addEventListener("submit", runSimulation);
   elements.playPause.addEventListener("click", () => {
     if (playTimer) stopPlaying();

@@ -363,7 +363,7 @@ figcaption,
   inset: 0;
   pointer-events: none;
   content: "";
-  background: radial-gradient(27rem 18rem at 76% 12%, rgba(245,158,11,0.13), rgba(245,158,11,0.035) 42%, transparent 72%);
+  background: radial-gradient(27rem 18rem at 76% 12%, rgba(245,158,11,0.07), rgba(245,158,11,0.018) 42%, transparent 72%);
   filter: blur(10px);
 }
 
@@ -635,6 +635,24 @@ figcaption,
 
 .control-row.escalation-row {
   grid-template-columns: minmax(0, 1.4fr) minmax(8rem, 0.6fr);
+}
+
+@media (min-width: 720px) {
+  .schedule-field {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 0.7rem;
+  }
+
+  .schedule-field legend,
+  .schedule-field #extraCheckIns,
+  .schedule-field .control-feedback {
+    grid-column: 1 / -1;
+  }
+
+  .schedule-field > .control-row.two-up {
+    display: contents;
+  }
 }
 
 .control-feedback {
@@ -1688,6 +1706,45 @@ input:hover {
     font-size: 0.66rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  .delta-card.delta-compact {
+    display: flex;
+    min-height: 3.4rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.7rem;
+    border-top-width: 2px;
+  }
+
+  .delta-card.delta-compact strong {
+    display: flex;
+    gap: 0.55rem;
+    align-items: baseline;
+  }
+
+  .delta-card.delta-compact .delta-number {
+    font-size: 1.9rem;
+    line-height: 1;
+  }
+
+  .delta-card.delta-compact .delta-label {
+    max-width: 10rem;
+    font-size: 0.53rem;
+    line-height: 1.25;
+  }
+
+  .delta-card.delta-compact p {
+    display: none;
+  }
+
+  .delta-card.delta-compact::after {
+    margin-left: auto;
+    color: var(--muted);
+    content: "MODELLED · PAIRED SEED";
+    font-family: "Geist Mono", monospace;
+    font-size: 0.5rem;
+    letter-spacing: 0.07em;
   }
 
   .delta-number {
