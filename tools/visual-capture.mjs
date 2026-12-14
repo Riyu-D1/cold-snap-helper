@@ -35,7 +35,8 @@ async function scrollSection(page, selector) {
     const element = document.querySelector(target);
     if (!element) return;
     const navHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
-    const top = element.getBoundingClientRect().top + window.scrollY - navHeight - 2;
+    const computedMargin = Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0;
+    const top = element.getBoundingClientRect().top + window.scrollY - Math.max(navHeight + 2, computedMargin);
     const root = document.documentElement;
     const previousBehavior = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";

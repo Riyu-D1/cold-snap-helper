@@ -2630,3 +2630,63 @@ td[data-label] {
     justify-content: space-between;
   }
 }
+
+#failureTitle {
+  scroll-margin-top: calc(var(--nav-height) + 8rem);
+}
+
+@media (max-width: 900px) {
+  .plan-instrument.is-running {
+    position: fixed;
+    inset: auto 0.7rem 6.4rem;
+    z-index: 35;
+    height: min(38vh, 22rem);
+    margin: 0;
+    padding: 0.55rem;
+    border-color: var(--hairline-strong);
+    background: var(--canvas);
+    box-shadow: var(--shadow-elevated);
+    overflow: hidden;
+  }
+
+  .plan-instrument.is-running .instrument-label,
+  .plan-instrument.is-running h3 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+  }
+
+  .plan-instrument.is-running .run-street-canvas {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+
+  #planForm.is-running .run-console {
+    position: fixed;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    left: 0.7rem;
+    z-index: 36;
+    margin: 0;
+    padding: 0.55rem;
+    border: 1px solid var(--hairline-strong);
+    background: var(--canvas);
+    box-shadow: var(--shadow-elevated);
+  }
+}
+
+@media (max-width: 719px) {
+  .signal-track div {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 719px) {
+  .signal-path {
+    margin-top: 1.25rem;
+  }
+}
