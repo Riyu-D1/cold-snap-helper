@@ -70,12 +70,6 @@
               <span><i class="legend-swatch swatch-visited"></i> ✓ visited</span>
               <span><i class="legend-swatch swatch-unvisited"></i> × still unvisited</span>
             </div>
-            <div class="playback" aria-label="Representative simulation playback">
-              <button type="button" id="playPause" class="secondary" disabled>Play</button>
-              <label for="dayScrub">Representative day</label>
-              <input type="range" id="dayScrub" min="0" max="11" value="0" step="1" disabled>
-              <output id="dayOutput" for="dayScrub">Day 0</output>
-            </div>
           </div>
           <p id="stateText" class="state-text">Run the simulation to see the street change day by day.</p>
           <p id="stateLive" class="sr-only" role="status" aria-live="polite"></p>
@@ -217,6 +211,13 @@
             <canvas id="continueStreetCanvas" aria-describedby="continueCanvasAlt"></canvas>
             <p id="continueCanvasAlt" class="sr-only">Representative paired street when checking continues to Day Five.</p>
           </figure>
+        </div>
+
+        <div class="playback results-playback" aria-label="Representative simulation playback">
+          <button type="button" id="playPause" class="secondary" disabled>Play</button>
+          <label for="dayScrub">Representative day</label>
+          <input type="range" id="dayScrub" min="0" max="11" value="0" step="1" disabled>
+          <output id="dayOutput" for="dayScrub">Day 0</output>
         </div>
 
         <div class="ab-layout">

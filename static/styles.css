@@ -345,7 +345,7 @@ figcaption,
   position: relative;
   scroll-margin-top: calc(var(--nav-height) + 0.8rem);
   min-height: calc(100svh - var(--nav-height));
-  padding: clamp(2rem, 4vw, 4rem) 0;
+  padding: clamp(1.5rem, 3vw, 3rem) 0;
   border-top: 1px solid var(--hairline);
 }
 
@@ -506,7 +506,7 @@ figcaption,
 
 .street-footer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(19rem, auto);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: center;
   padding: 0.75rem 1rem;
@@ -545,13 +545,21 @@ figcaption,
 
 .playback {
   display: grid;
-  grid-template-columns: auto auto minmax(8rem, 13rem) minmax(8rem, auto);
+  grid-template-columns: auto auto minmax(8rem, 1fr) minmax(8rem, auto);
   gap: 0.65rem;
   align-items: center;
   color: var(--secondary);
   font-family: "Geist Mono", monospace;
   font-size: 0.65rem;
   text-transform: uppercase;
+}
+
+.results-playback {
+  margin: -1rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hairline);
+  border-top: 0;
+  background: var(--surface);
 }
 
 .playback input[type="range"] {
@@ -611,8 +619,8 @@ figcaption,
 }
 
 .plan-console fieldset {
-  margin: 0 0 1.15rem;
-  padding: 0 0 1.15rem;
+  margin: 0 0 0.9rem;
+  padding: 0 0 0.9rem;
   border: 0;
   border-bottom: 1px solid var(--hairline);
 }
@@ -712,7 +720,7 @@ input:hover {
   gap: 0.7rem;
   align-items: start;
   min-height: 44px;
-  padding: 0.85rem;
+  padding: 0.68rem;
   border: 1px solid var(--hairline-strong);
   color: var(--ink);
   background: #0B0B0B;
@@ -1745,6 +1753,10 @@ input:hover {
     font-family: "Geist Mono", monospace;
     font-size: 0.5rem;
     letter-spacing: 0.07em;
+  }
+
+  .results-grid {
+    padding-top: 3.6rem;
   }
 
   .delta-number {
