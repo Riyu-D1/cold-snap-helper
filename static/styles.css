@@ -1382,6 +1382,11 @@ input:hover {
   .hero-panel {
     height: 100svh;
   }
+
+  html.large-text .hero-panel {
+    height: auto;
+    min-height: 100svh;
+  }
 }
 
 @media (hover: hover) {
