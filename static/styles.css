@@ -2389,18 +2389,19 @@ html.m-enter-done .hero-street {
   text-transform: uppercase;
 }
 
-.trace-zero {
+.weather-trace li.trace-zero {
   position: absolute;
-  left: 3rem;
-  right: 1rem;
-  bottom: calc(30% + 1.4rem);
+  left: 0;
+  right: 0;
+  bottom: 30%;
+  border-left: 0;
   border-top: 1px solid rgba(250,250,250,0.32);
   color: var(--secondary);
   font-family: "Geist Mono", monospace;
   font-size: 0.56rem;
 }
 
-.trace-zero i {
+.weather-trace li.trace-zero i {
   position: absolute;
   right: 0;
   top: -1.15rem;
