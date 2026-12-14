@@ -2273,6 +2273,18 @@ html.m-enter-done .hero-street {
     font-size: 0.58rem;
     line-height: 1.35;
   }
+
+  .hero-lower {
+    margin-bottom: 0.8rem;
+  }
+
+  #streetCanvas {
+    height: clamp(12rem, 27svh, 20rem);
+  }
+
+  .state-text {
+    padding-block: 0.5rem;
+  }
 }
 
 .run-street-canvas {
@@ -2738,4 +2750,10 @@ td[data-label] {
 
 .app-shell {
   padding-top: 0;
+}
+
+@media (max-width: 430px) {
+  .weather-trace em {
+    display: none;
+  }
 }
