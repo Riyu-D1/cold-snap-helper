@@ -942,6 +942,7 @@ input:hover {
 
 .delta-number {
   display: block;
+  padding-right: 0.12em;
   color: var(--amber);
   font-family: "Doto", "Geist Mono", monospace;
   font-size: clamp(5.2rem, 14vw, 11rem);
