@@ -1378,17 +1378,6 @@ input:hover {
 }
 
 
-@media (min-width: 1024px) and (min-height: 760px) {
-  .hero-panel {
-    height: 100svh;
-  }
-
-  html.large-text .hero-panel {
-    height: auto;
-    min-height: 100svh;
-  }
-}
-
 @media (hover: hover) {
   .header-nav a,
   .text-size-toggle,
