@@ -62,7 +62,9 @@ export function createStreetRenderer(canvas, { street }) {
   }
 
   function houseSize() {
-    const bodyW = Math.max(11, Math.min(28, width * 0.024));
+    const bodyW = compact()
+      ? Math.max(12, Math.min(20, width * 0.032))
+      : Math.max(11, Math.min(28, width * 0.024));
     return {
       bodyW,
       bodyH: bodyW * 0.72,

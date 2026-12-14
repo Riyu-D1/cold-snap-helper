@@ -173,18 +173,13 @@
           <aside class="plan-instrument" aria-labelledby="planReadoutTitle">
             <p class="instrument-label">Live plan readout</p>
             <h3 id="planReadoutTitle">What the street will attempt</h3>
+            <canvas id="runStreetCanvas" class="run-street-canvas" aria-describedby="runCanvasAlt" hidden></canvas>
+            <p id="runCanvasAlt" class="sr-only">A compact view of the same fictional street freezing while the paired simulations count upward.</p>
             <ol id="planSummary" class="plan-summary"></ol>
             <div class="plan-timeline" id="planTimeline" aria-label="Plan timing summary"></div>
             <p id="planDecision" class="plan-decision"></p>
           </aside>
 
-          <div class="explainer-panel">
-            <p class="section-kicker">The twist</p>
-            <h3>The ice melts on Tuesday. She still needs someone to knock on Friday.</h3>
-            <p>Cold-related risk can lag several days behind the coldest weather. This app does not predict what will happen to Mrs A. It stress-tests whether your plan still notices when a fictional household needs a visit.</p>
-            <p><span class="badge badge-official">OFFICIAL</span> UKHSA estimates 2,788 cold-associated deaths in England in winter 2024–25 (95% CI 2,149–3,438). That is population-level context, not a prediction for a postcode or person.</p>
-            <p><span class="badge badge-modelled">MODELLED</span> Every simulation result is a planning stress test using transparent assumptions.</p>
-          </div>
         </div>
       </section>
 
@@ -324,6 +319,7 @@
           <h2 id="honestyTitle">Evidence and limits.</h2>
         </div>
         <div id="paramCounts" class="evidence-strip" aria-label="Simulation evidence register"></div>
+        <p class="official-context"><span class="badge badge-official">OFFICIAL</span> UKHSA estimates 2,788 cold-associated deaths in England in winter 2024–25 (95% CI 2,149–3,438). That is population-level context, not a prediction for a postcode or person.</p>
         <div class="honesty-grid">
           <div>
             <h3>What the simulation does</h3>

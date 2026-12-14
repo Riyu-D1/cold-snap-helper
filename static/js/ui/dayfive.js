@@ -37,6 +37,8 @@ const elements = {
   printButton: document.querySelector("#printButton"),
   skipRunButton: document.querySelector("#skipRunButton"),
   runCounter: document.querySelector("#runCounter"),
+  runCanvas: document.querySelector("#runStreetCanvas"),
+  planInstrument: document.querySelector(".plan-instrument"),
   planSummary: document.querySelector("#planSummary"),
   planTimeline: document.querySelector("#planTimeline"),
   planDecision: document.querySelector("#planDecision"),
@@ -82,6 +84,7 @@ const sampleWeather = bundledSampleWeather();
 const renderer = createStreetRenderer(elements.canvas, { street });
 const stopRenderer = elements.stopCanvas ? createStreetRenderer(elements.stopCanvas, { street }) : null;
 const continueRenderer = elements.continueCanvas ? createStreetRenderer(elements.continueCanvas, { street }) : null;
+const runRenderer = elements.runCanvas ? createStreetRenderer(elements.runCanvas, { street }) : null;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let latest = null;
@@ -294,6 +297,7 @@ function renderFreezeProgress(progress) {
   renderer.render(frame);
   stopRenderer?.render(frame);
   continueRenderer?.render(frame);
+  runRenderer?.render(frame);
 }
 
 function startRunCounter() {
@@ -302,6 +306,8 @@ function startRunCounter() {
   const skip = elements.skipRunButton;
   counter.hidden = false;
   skip.hidden = false;
+  if (elements.runCanvas) elements.runCanvas.hidden = false;
+  elements.planInstrument?.classList.add("is-running");
   counter.textContent = "0";
   elements.statusMessage.textContent = "Freezing paired streets under each policy. Skip shows the seeded result as soon as the worker finishes.";
   const duration = 520;
@@ -335,6 +341,8 @@ function startRunCounter() {
       skip.removeEventListener("click", onSkip);
       skip.hidden = true;
       counter.hidden = true;
+      if (elements.runCanvas) elements.runCanvas.hidden = true;
+      elements.planInstrument?.classList.remove("is-running");
     },
   };
 }
