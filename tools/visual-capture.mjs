@@ -30,6 +30,20 @@ async function waitServer() {
   throw new Error("static server did not start");
 }
 
+async function scrollSection(page, selector) {
+  await page.evaluate((target) => {
+    const element = document.querySelector(target);
+    if (!element) return;
+    const navHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
+    const top = element.getBoundingClientRect().top + window.scrollY - navHeight - 2;
+    const root = document.documentElement;
+    const previousBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, Math.max(0, top));
+    root.style.scrollBehavior = previousBehavior;
+  }, selector);
+}
+
 async function shoot(page, path) {
   await page.screenshot({ path, fullPage: false });
   console.log(path);
@@ -47,6 +61,8 @@ async function captureWidth(browser, width) {
 
   await page.locator(".hero-cta").click();
   await sleep(300);
+  await scrollSection(page, "#planner");
+  await sleep(100);
   await shoot(page, `${OUT_DIR}/02-planner-${tag}.png`);
 
   await page.locator("#runButton").click();
@@ -55,27 +71,27 @@ async function captureWidth(browser, width) {
   await page.locator("#printButton").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => !document.querySelector("#printButton").disabled && !document.querySelector("#results").hidden, null, { timeout: 15000 });
   await sleep(300);
-  await page.locator("#results").scrollIntoViewIfNeeded();
+  await scrollSection(page, "#results");
   await sleep(200);
   await shoot(page, `${OUT_DIR}/04-results-${tag}.png`);
 
-  await page.locator("#stopStreetCanvas").scrollIntoViewIfNeeded();
+  await scrollSection(page, "#stopStreetCanvas");
   await sleep(200);
   await shoot(page, `${OUT_DIR}/05-paired-streets-${tag}.png`);
 
-  await page.locator("#failureTitle").scrollIntoViewIfNeeded();
+  await scrollSection(page, "#failureTitle");
   await sleep(200);
   await shoot(page, `${OUT_DIR}/06-failure-modes-${tag}.png`);
 
-  await page.locator("#live").scrollIntoViewIfNeeded();
+  await scrollSection(page, "#live");
   await sleep(200);
   await shoot(page, `${OUT_DIR}/07-live-${tag}.png`);
 
-  await page.locator("#replay").scrollIntoViewIfNeeded();
+  await scrollSection(page, "#replay");
   await sleep(200);
   await shoot(page, `${OUT_DIR}/08-replay-${tag}.png`);
 
-  await page.locator("#honesty").scrollIntoViewIfNeeded();
+  await scrollSection(page, "#honesty");
   await sleep(200);
   await shoot(page, `${OUT_DIR}/09-honesty-${tag}.png`);
 

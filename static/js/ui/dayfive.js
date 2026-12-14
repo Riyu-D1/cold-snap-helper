@@ -35,6 +35,14 @@ const elements = {
   form: document.querySelector("#planForm"),
   runButton: document.querySelector("#runButton"),
   printButton: document.querySelector("#printButton"),
+  skipRunButton: document.querySelector("#skipRunButton"),
+  runCounter: document.querySelector("#runCounter"),
+  planSummary: document.querySelector("#planSummary"),
+  planTimeline: document.querySelector("#planTimeline"),
+  planDecision: document.querySelector("#planDecision"),
+  scheduleFeedback: document.querySelector("#scheduleFeedback"),
+  escalationFeedback: document.querySelector("#escalationFeedback"),
+  capacityFeedback: document.querySelector("#capacityFeedback"),
   playPause: document.querySelector("#playPause"),
   dayScrub: document.querySelector("#dayScrub"),
   dayOutput: document.querySelector("#dayOutput"),
@@ -275,21 +283,106 @@ function animatePercentText(element) {
   window.requestAnimationFrame(tick);
 }
 
+function renderFreezeProgress(progress) {
+  const maxDay = Math.max(1, Number(elements.dayScrub.max) || 11);
+  const frameDay = Math.min(maxDay, Math.floor(progress * maxDay));
+  const frame = {
+    states: initialStates(),
+    day: frameDay,
+    label: `Freezing · ${Math.round(progress * RUN_COUNT).toLocaleString("en-GB")} of ${RUN_COUNT.toLocaleString("en-GB")} paired streets`,
+  };
+  renderer.render(frame);
+  stopRenderer?.render(frame);
+  continueRenderer?.render(frame);
+}
+
 function startRunCounter() {
-  if (reducedMotion) return () => {};
-  const counter = document.createElement("span");
-  counter.className = "run-counter dot-number";
+  if (reducedMotion) return { done: Promise.resolve(), stop() {} };
+  const counter = elements.runCounter;
+  const skip = elements.skipRunButton;
+  counter.hidden = false;
+  skip.hidden = false;
   counter.textContent = "0";
-  elements.statusMessage.replaceChildren(counter, document.createTextNode(" paired streets freezing under each policy…"));
-  const duration = 700;
+  elements.statusMessage.textContent = "Freezing paired streets under each policy. Skip shows the seeded result as soon as the worker finishes.";
+  const duration = 520;
   const started = performance.now();
-  const timer = window.setInterval(() => {
+  let timer = null;
+  let resolveDone;
+  const done = new Promise((resolve) => {
+    resolveDone = resolve;
+  });
+  const finish = () => {
+    if (timer) window.clearInterval(timer);
+    timer = null;
+    counter.textContent = RUN_COUNT.toLocaleString("en-GB");
+    renderFreezeProgress(1);
+    resolveDone();
+  };
+  const onSkip = () => finish();
+  skip.addEventListener("click", onSkip, { once: true });
+  timer = window.setInterval(() => {
     const progress = Math.min(1, (performance.now() - started) / duration);
     const eased = 1 - Math.pow(1 - progress, 3);
     counter.textContent = Math.round(RUN_COUNT * eased).toLocaleString("en-GB");
-    if (progress >= 1) window.clearInterval(timer);
+    renderFreezeProgress(eased);
+    if (progress >= 1) finish();
   }, 40);
-  return () => window.clearInterval(timer);
+  renderFreezeProgress(0);
+  return {
+    done,
+    stop() {
+      if (timer) window.clearInterval(timer);
+      skip.removeEventListener("click", onSkip);
+      skip.hidden = true;
+      counter.hidden = true;
+    },
+  };
+}
+
+function hourLabel(hour) {
+  return `${String(hour).padStart(2, "0")}:00`;
+}
+
+function updatePlanSummary() {
+  if (!elements.planSummary) return;
+  const plan = readPlanFromForm();
+  const checks = [...plan.checkIns].sort((a, b) => a.hour - b.hour);
+  const delay = plan.escalation[0]?.delayHours || 2;
+  const escalationNames = { call: "call", knock: "neighbour knock", text: "text", visit: "visit" };
+  const escalationText = plan.escalation.map((step) => `${escalationNames[step.channel] || step.channel} after ${step.delayHours}h`).join(" · ");
+  elements.planSummary.innerHTML = [
+    ...checks.map((check, index) => `<li><strong>${hourLabel(check.hour)} ${escapeHtml(check.channel)}</strong><span>${index === 0 ? "First scheduled contact with Mrs A." : "Scheduled repeat contact."}</span></li>`),
+    `<li><strong>No reply ladder</strong><span>${escapeHtml(escalationText)}. A reply before the cutoff still arranges the visit.</span></li>`,
+    `<li><strong>${plan.visitCapacityPerDay} routine visits/day</strong><span>Extra demand queues behind earlier visits.</span></li>`,
+    `<li><strong>${plan.selectedPolicy === "stop" ? "Stop at thaw" : "Continue to Day Five"}</strong><span>${plan.selectedPolicy === "stop" ? "New routine escalation ends when the ice melts." : "Checking continues through the lagged-risk day."}</span></li>`,
+  ].join("");
+  const checkHours = new Set(checks.map((check) => check.hour));
+  const escalationHours = new Set();
+  for (const check of checks) {
+    for (const step of plan.escalation) {
+      const hour = check.hour + step.delayHours;
+      if (hour >= 0 && hour < 24) escalationHours.add(hour);
+    }
+  }
+  elements.planTimeline.innerHTML = Array.from({ length: 24 }, (_, hour) => {
+    const classes = [];
+    if (escalationHours.has(hour)) classes.push("plan-escalation");
+    if (checkHours.has(hour)) classes.push("plan-check");
+    if (hour >= 9 && hour < 17 && plan.visitCapacityPerDay > 0) classes.push("plan-capacity");
+    return `<span class="${classes.join(" ")}" title="${hourLabel(hour)}"></span>`;
+  }).join("");
+  elements.planDecision.textContent = plan.selectedPolicy === "stop"
+    ? `Current choice: check-ins at ${checks.map((check) => hourLabel(check.hour)).join(" and ")}, then stop new routine escalation after the thaw. The comparison will test what that costs Mrs A on Day Five.`
+    : `Current choice: check-ins at ${checks.map((check) => hourLabel(check.hour)).join(" and ")}, with routine escalation continuing to Day Five.`;
+  if (elements.scheduleFeedback) {
+    elements.scheduleFeedback.textContent = `Scheduled contact: ${checks.map((check) => `${hourLabel(check.hour)} by ${check.channel}`).join(" · ")}.`;
+  }
+  if (elements.escalationFeedback) {
+    elements.escalationFeedback.textContent = `If there is no reply: ${escalationText}.`;
+  }
+  if (elements.capacityFeedback) {
+    elements.capacityFeedback.textContent = `${plan.visitCapacityPerDay} routine visits each day · ${plan.selectedPolicy === "stop" ? "stop new escalation at thaw" : "continue checking to Day Five"}.`;
+  }
 }
 
 function resultCell(value) {
@@ -393,12 +486,12 @@ function renderExtraCheckIns(checkIns) {
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
   elements.extraCheckIns.innerHTML = checkIns.map((check, index) => `
     <div class="control-row" data-extra-check${check.addedBySuggestion ? ' data-added-by-suggestion="true"' : ""}>
-      <label>Extra check ${index + 1}
+      <label><span>Extra check ${index + 1}</span>
         <select data-extra-hour>
           ${hours.map((hour) => `<option value="${hour}"${hour === check.hour ? " selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`).join("")}
         </select>
       </label>
-      <label>Channel
+      <label><span>Channel</span>
         <select data-extra-channel>
           ${["text", "call", "knock"].map((channel) => `<option value="${channel}"${channel === check.channel ? " selected" : ""}>${channel === "knock" ? "neighbour knock" : channel}</option>`).join("")}
         </select>
@@ -406,6 +499,7 @@ function renderExtraCheckIns(checkIns) {
       <button type="button" class="secondary" data-remove-extra>Remove extra check</button>
     </div>
   `).join("");
+  updatePlanSummary();
 }
 
 function syncPlanToForm(plan) {
@@ -492,7 +586,7 @@ async function runReplay() {
 function renderCalendar(result, plan) {
   const rows = calendarPlanRows(result);
   elements.printRows.innerHTML = rows.map((row) => `
-    <tr>
+    <tr class="${/Day Five|ice starts melting|thaw/i.test(row.marker || "") ? "print-key-day" : ""}">
       <td>Day ${row.day}<br>${escapeHtml(row.date)}</td>
       <td>${escapeHtml(row.marker || "cold snap watch")}</td>
       <td>${escapeHtml(row.action)}</td>
@@ -536,9 +630,12 @@ function renderAllResults() {
   elements.dayScrub.disabled = false;
   elements.playPause.disabled = false;
   elements.printButton.disabled = false;
+  stopRenderer?.resize();
+  continueRenderer?.resize();
   const initialFrameDay = reducedMotion ? Number(elements.dayScrub.max) : 0;
-  elements.dayScrub.value = String(initialFrameDay);
-  renderStreetFrame(initialFrameDay);
+  const overviewFrameDay = reducedMotion ? initialFrameDay : Number(elements.dayScrub.max);
+  elements.dayScrub.value = String(overviewFrameDay);
+  renderStreetFrame(overviewFrameDay);
 }
 
 function formatCacheAge(ms) {
@@ -678,7 +775,7 @@ function runSimulation(event) {
   elements.runButton.disabled = true;
   elements.printButton.disabled = true;
   elements.results.hidden = false;
-  const stopRunCounter = startRunCounter();
+  const runSequence = startRunCounter();
 
   window.setTimeout(async () => {
     try {
@@ -692,6 +789,7 @@ function runSimulation(event) {
         plan,
         weather: activeWeather,
       };
+      await runSequence.done;
       elements.statusMessage.textContent = "Results ready. Numbers are modelled stress-test outcomes, not predictions.";
       renderAllResults();
       elements.results.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
@@ -699,7 +797,7 @@ function runSimulation(event) {
       console.error(error);
       elements.statusMessage.textContent = "The plan could not be run. Check the controls; the bundled street is still available offline.";
     } finally {
-      stopRunCounter();
+      runSequence.stop();
       elements.runButton.disabled = false;
     }
   }, 40);
@@ -747,8 +845,12 @@ function init() {
   elements.extraCheckIns.addEventListener("click", (event) => {
     if (event.target.closest("[data-remove-extra]")) {
       event.target.closest("[data-extra-check]").remove();
+      updatePlanSummary();
     }
   });
+  elements.form.addEventListener("input", updatePlanSummary);
+  elements.form.addEventListener("change", updatePlanSummary);
+  updatePlanSummary();
   elements.form.addEventListener("submit", runSimulation);
   elements.playPause.addEventListener("click", () => {
     if (playTimer) stopPlaying();
