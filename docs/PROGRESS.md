@@ -388,7 +388,7 @@ Performance notes:
 
 - The pointer/tap technical judge path is under 2 seconds even under the throttled mobile profile: 1,563ms measured. The longer 2,552ms `ui-smoke` number is not a tap path; it deliberately tabs through every header and planner control as an accessibility audit before pressing Enter.
 - `tools/serve-static-gzip.mjs` is test infrastructure only. It serves text assets with gzip so the throttled measurement resembles the production static hosts documented in DEPLOY.md rather than Python's uncompressed development server. The app still requires no build step.
-- Initial uncompressed core text payload measured by the claims audit after the final rebuilt interface: 180,422 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
+- Initial uncompressed core text payload measured by the claims audit after the final rebuilt interface and review fixes: 180,863 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
 - Module workers are UI orchestration only. `static/js/sim/` remains byte-for-byte untouched from merged `main`.
 - Service-worker install requests use `cache: "no-cache"` so a versioned redesign cache cannot silently reuse heuristically cached old shell assets. `vercel.json` already serves `sw.js` itself with `cache-control: no-cache`.
 
@@ -577,8 +577,8 @@ node --test tests-js/
 
 node tools/ui-smoke.mjs
 status PASS
-loadToStreetMs 143
-judgePathMs 1681 strict keyboard-access audit path
+loadToStreetMs 142
+judgePathMs 1711 strict keyboard-access audit path
 printPages 1
 externalResources []
 offline service-worker reload PASS
@@ -586,8 +586,8 @@ failures []
 
 THROTTLED=1 node tools/ui-smoke.mjs
 status PASS
-loadToStreetMs 1099
-judgePathMs 2674 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
+loadToStreetMs 1143
+judgePathMs 2892 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
 printPages 1
 offline service-worker reload PASS
 externalResources []
@@ -595,27 +595,27 @@ failures []
 
 node tools/pointer-perf.mjs
 status PASS
-loadToStreetMs 125
-pointerJudgePathMs 708
-simulationMs 147.4
+loadToStreetMs 144
+pointerJudgePathMs 736
+simulationMs 133.8
 parallelSimulation true
 
 THROTTLED=1 node tools/pointer-perf.mjs
 status PASS
-loadToStreetMs 1119
-pointerJudgePathMs 1763
-simulationMs 428.6
+loadToStreetMs 1118
+pointerJudgePathMs 1794
+simulationMs 489.4
 parallelSimulation true
 
 node tools/check-claims.mjs
 Result: PASS — all checked quoted simulation/replay numbers match fresh runs.
-Initial core payload 180422 bytes uncompressed.
+Initial core payload 180863 bytes uncompressed.
 
 node tools/failure-drills.mjs
 Overall: PASS — 12/12 drills passed.
 ```
 
-The 2,674ms throttled `ui-smoke` number is the deliberately strict keyboard-access audit path that tabs through planner controls. The actual pointer/tap judge path under the same throttled mobile profile is 1,763ms, satisfying the under-about-2s requirement.
+The 2,892ms throttled `ui-smoke` number is the deliberately strict keyboard-access audit path that tabs through planner controls. The actual pointer/tap judge path under the same throttled mobile profile is 1,794ms, satisfying the under-about-2s requirement.
 
 Final GUI verification:
 
@@ -654,3 +654,17 @@ Final known limits:
 - Manual OS-level reduced-motion verification remains unperformed; automated reduced-motion browser coverage passes.
 - Optional UKHSA remains dependent on deployment providing `/api/ukhsa`; static-only mirrors show the designed fallback.
 - Live-mode content is time-dependent and intentionally not part of the offline judging path.
+
+
+### Final review round, 14 Dec 2026
+
+Devin Review on commit `a748bbc` found one security issue and five bugs. All six were real, fixed in separate commits, triaged as resolved, and posted back to the PR:
+
+1. Postcode fallback submission could expose the entered postcode in the URL if modules failed. The postcode input is no longer a successful native form control, so native fallback submission cannot include it; the direct-browser-fetch promise is preserved.
+2. Applying the weakest-link suggestion refreshed the plan readout before synchronizing the changed base controls. The summary now refreshes after form synchronization; the verified default case reads `09:00 call`, not stale `09:00 text`.
+3. The December 2022 zero line was positioned against the whole card instead of the plot. It now lives in the plot coordinate system at 30% of the −6°C to 14°C scale; 13 December's +0.7°C high verifies above freezing.
+4. Large text at 1024×768 could clip the street summary inside a fixed-height hero. Large-text mode now lets the hero expand and scroll.
+5. The tablet density media query removed the landing header clearance. It now preserves the fixed-nav padding, and follow-up compression keeps the normal 1024×768 state summary visible inside the first screen.
+6. Escalation crossing midnight was omitted from the 24-hour plan timeline. Hours now wrap onto the repeating daily timeline; a 20:00 check with 6h delay shows the expected 02:00/08:00/14:00 escalation steps.
+
+A final visual pass after those fixes also removed overlapping mobile replay marker labels; the adjacent archive key already carries the same dates. The final 48-capture set was regenerated after all review fixes. The final verification table above is the post-review run.
