@@ -1,10 +1,10 @@
 # Design system — Day Five redesign
 
-This document records the presentation system introduced in the award-standard redesign. It changes presentation only: simulation logic, parameters, results mathematics, data fetching, fallbacks, and copy meaning remain unchanged.
+This document records the presentation system introduced in the industrial utilitarian editorial rebuild: a precision instrument for a winter night. It changes presentation only: simulation logic, parameters, results mathematics, data fetching, fallbacks, and copy meaning remain unchanged.
 
 ## Principles
 
-- Dark-first, quiet, engineered. The interface should feel like a real product team designed it: content leads, chrome recedes, and every visual signal has a job.
+- Industrial utilitarian editorial: dark-first, quiet, engineered. The interface should feel like a real product team designed it: content leads, chrome recedes, and every visual signal has a job.
 - One story, one accent. Warm amber means warmth, a lit window, or someone checking. It is scarce. Nothing-red means only “still unvisited”.
 - Numerals are the ornament. Dot-matrix type is reserved for hero-scale numbers such as `1,000`, `DAY 5`, temperatures, and key reliability percentages.
 - Whitespace before boxes. Panels use hairline shadow-borders only when separation cannot be achieved by spacing.
@@ -17,8 +17,8 @@ Implemented as CSS custom properties in `static/styles.css`.
 | Token | Value | Use |
 |---|---:|---|
 | `--canvas` | `#0A0A0A` | Page canvas |
-| `--surface` | `#111111` | Standard surface |
-| `--elevated` | `#1A1A1A` | Elevated panels |
+| `--surface` | `#101010` | Standard surface |
+| `--elevated` | `#161616` | Elevated panels |
 | `--hairline` | `rgba(255,255,255,0.08)` | Shadow-as-border separators |
 | `--ink` | `#FAFAFA` | Primary text |
 | `--secondary` | `#A1A1AA` | Supporting text |
@@ -40,8 +40,8 @@ Self-hosted SIL OFL fonts live in `static/fonts/`; licence texts are beside the 
 
 ## Space, radius, elevation
 
-- 4px spacing grid; generous section whitespace; maximum content width about 1120px.
-- Radius: 6px inputs/buttons where rectangular, 12–16px panels, full pills for primary actions and chips.
+- 4px spacing grid; generous section whitespace; maximum content width about 1232px.
+- Radius: none. Inputs, buttons, panels, and chips are rectangular precision-instrument surfaces.
 - `box-shadow: 0 0 0 1px var(--hairline)` is preferred over visible borders. Layered soft shadow is reserved for true elevation.
 - Touch targets remain at least 44px. Large-text and reduced-motion modes are non-negotiable.
 

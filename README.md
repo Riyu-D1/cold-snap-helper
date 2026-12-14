@@ -48,7 +48,7 @@ The December 2022 mode is a **weather replay with modelled households**. It uses
 ## Technical design
 
 - Plain HTML/CSS/JavaScript ES modules.
-- Dark-first editorial design system documented in [`docs/DESIGN.md`](docs/DESIGN.md): exact colour tokens, self-hosted Geist Sans/Geist Mono/Doto fonts, hairline surfaces, and motion only where it explains state.
+- Industrial utilitarian editorial design system documented in [`docs/DESIGN.md`](docs/DESIGN.md): exact colour tokens, self-hosted Geist Sans/Geist Mono/Doto fonts, hairline surfaces, and motion only where it explains state.
 - Canvas 2D night-street renderer with deterministic frost, minimal architectural houses, amber checked windows, and DOM text alternatives.
 - Deterministic seeded Monte Carlo engine; no `Math.random()`, `Date.now()`, or `new Date()` in `static/js/sim/`.
 - Paired/common random-number streams for fair A/B comparison.
@@ -72,7 +72,7 @@ Current evidence is in [`docs/PROGRESS.md`](docs/PROGRESS.md). The claims audit 
 
 ## Screenshots
 
-The rebuilt interface is captured as twelve journey states at 1440px, 1024px, 768px and 390px in [`docs/screenshots/rebuild-after/`](docs/screenshots/rebuild-after/), with a small pre-rebuild comparison set in [`docs/screenshots/rebuild-before/`](docs/screenshots/rebuild-before/). The states and evidence frame are indexed in [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md). Recapture with:
+The rebuilt interface is captured as twelve journey states at 1440px, 1024px, 768px and 390px in [`docs/screenshots/rebuild-after/`](docs/screenshots/rebuild-after/), with the pre-rebuild comparison set in [`docs/screenshots/rebuild-before/`](docs/screenshots/rebuild-before/). The states and evidence frame are indexed in [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md). Recapture with:
 
 ```sh
 PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" python3 -m http.server 8140 --directory static &
