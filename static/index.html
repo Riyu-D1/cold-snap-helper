@@ -9,6 +9,7 @@
   <meta name="description" content="Freeze one fictional street 1,000 times and test whether a check-in plan still finds Mrs A on Day Five.">
   <title>Day Five: The Street That Freezes</title>
   <link rel="stylesheet" href="./styles.css">
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
   <link rel="modulepreload" href="./js/ui/dayfive.js">
   <link rel="modulepreload" href="./js/ui/journey-logic.js">
   <link rel="modulepreload" href="./js/render/street-canvas.js">
@@ -20,24 +21,24 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to the planner</a>
-  <div class="app-shell" id="appShell">
-    <header class="site-header">
+  <div class="app-shell wrap" id="appShell">
+    <header class="site-header wrap">
       <a class="brand" href="#main" aria-label="Day Five home"><span>DAY FIVE</span><small>Winter instrument · UK</small></a>
       <nav class="header-nav" aria-label="Page sections">
         <a href="#planner">Plan</a>
         <a href="#results">Results</a>
-        <a href="#honesty">How do we know?</a>
-        <button type="button" id="textSizeToggle" class="text-size-toggle" aria-pressed="false">Large text</button>
+        <a href="#honesty">Evidence</a>
+        <button type="button" id="textSizeToggle" class="text-size-toggle" aria-pressed="false" aria-label="Toggle large text"><span class="wide-text">Large text</span><span class="compact-text" aria-hidden="true">A+</span></button>
       </nav>
     </header>
 
     <main id="main">
-      <section class="hero-panel screen-section" aria-labelledby="pageTitle">
+      <section class="hero-panel screen-section" data-enter aria-labelledby="pageTitle">
         <div class="hero-copy">
           <p class="eyebrow"><span class="badge badge-sample">SAMPLE</span> Hackstead Winterfest · winter emergency services</p>
-          <h1 id="pageTitle">The ice melts on Tuesday. She still needs someone to knock on Friday.</h1>
+          <h1 id="pageTitle">Cold-snap planning for the Friday knock.</h1>
           <div class="hero-lower">
-            <p class="pitch">Build a check-in plan for Mrs A, freeze this street 1,000 times, and see whether anyone still knocks after the ice has melted.</p>
+            <p class="pitch">The ice melts on Tuesday. She still needs someone to knock on Friday. Build a check-in plan for Mrs A, freeze this street 1,000 times, and see whether anyone still knocks after the ice has melted.</p>
             <div class="hero-actions">
               <div class="hero-metrics" aria-label="Core simulation facts">
                 <div><span class="dot-number">1,000</span><span class="metric-label">paired freezes</span></div>
@@ -52,7 +53,7 @@
           <div class="street-intro">
             <div>
               <p class="instrument-label">48-house sample street</p>
-              <h2 id="streetTitle">Mrs A’s window is the one that matters.</h2>
+              <p id="streetTitle" class="street-title">Mrs A’s window is the one that matters.</p>
             </div>
             <p id="residentSummary">Mrs A is 82, lives alone, uses a walking frame, and has one neighbour who usually helps. This is a fictional SAMPLE resident, not a real person or address.</p>
             <p class="plain-note">The ice usually gets the attention. The danger can arrive days later, when the checking has stopped.</p>
@@ -79,7 +80,7 @@
       <section class="planner-section screen-section" id="planner" aria-labelledby="plannerTitle">
         <div class="section-heading">
           <p class="section-kicker">2 · Build the plan</p>
-          <h2 id="plannerTitle">What would you organise before the freeze?</h2>
+          <h2 id="plannerTitle">Build the check-in plan.</h2>
           <p>Every control updates the readout before you run it. Nothing is hidden state.</p>
         </div>
 
@@ -161,7 +162,7 @@
               <p class="control-feedback" id="capacityFeedback"></p>
             </fieldset>
 
-            <div class="run-console" aria-live="polite">
+            <div class="run-console" data-moment="counter-rolls" data-moment-mounted aria-live="polite">
               <output id="runCounter" class="run-counter dot-number" hidden>0</output>
               <button type="submit" id="runButton" class="primary">Run 1,000 simulations</button>
               <button type="button" id="skipRunButton" class="secondary" hidden>Skip</button>
@@ -191,7 +192,7 @@
         <div class="results-heading">
           <div>
             <p class="section-kicker">3 · Freeze it 1,000 times</p>
-            <h2 id="resultsTitle">Does the plan still find her on Day Five?</h2>
+            <h2 id="resultsTitle">Day Five result: does the plan still find her?</h2>
             <p id="runMeta" class="plain-note"></p>
           </div>
           <span class="badge badge-modelled" id="resultsProvenance">MODELLED results · SAMPLE weather</span>
@@ -254,12 +255,12 @@
       <section class="live-panel screen-section" id="live" aria-labelledby="liveTitle">
         <div class="section-heading">
           <p class="section-kicker">Optional · use your postcode</p>
-          <h2 id="liveTitle">Try the same plan in live UK weather.</h2>
+          <h2 id="liveTitle">Live UK weather check.</h2>
           <p class="plain-note">The bundled street stays the judging path. Live weather is fetched directly by your browser from postcodes.io and Open-Meteo; it is never required and never proxied through the app's host.</p>
         </div>
         <form id="postcodeForm" class="postcode-form">
           <label><span>UK postcode</span>
-            <input id="postcodeInput" type="text" autocomplete="postal-code" placeholder="EN4 8TN" inputmode="text">
+            <input id="postcodeInput" type="text" autocomplete="postal-code" placeholder="AA9 9AA" inputmode="text">
           </label>
           <button type="submit" class="secondary">Use live weather</button>
           <button type="button" id="backToSample" class="secondary" hidden>Back to bundled street</button>
@@ -285,7 +286,7 @@
       <section class="replay-panel screen-section" id="replay" aria-labelledby="replayTitle">
         <div class="section-heading">
           <p class="section-kicker">Optional · December 2022 weather replay</p>
-          <h2 id="replayTitle">Run the same street through a real past freeze.</h2>
+          <h2 id="replayTitle">December 2022 weather replay.</h2>
           <p class="plain-note">Historical ERA5 weather from a London reference point drives the same fictional households and plan. This is a weather replay with modelled households, not evidence about what happened to any real person.</p>
         </div>
         <div class="action-row">
@@ -309,7 +310,7 @@
       <section class="honesty-panel screen-section" id="honesty" aria-labelledby="honestyTitle">
         <div class="section-heading">
           <p class="section-kicker">How do we know?</p>
-          <h2 id="honestyTitle">A stress test, not a prediction.</h2>
+          <h2 id="honestyTitle">Evidence and limits.</h2>
         </div>
         <div class="honesty-grid">
           <div>
@@ -326,6 +327,7 @@
           </div>
         </div>
         <p class="plain-note provenance-note"><span class="badge badge-sample">SAMPLE</span> The bundled street and weather are fictional. <span class="badge badge-modelled">MODELLED</span> Simulation outputs come from labelled assumptions. Read the full mirror in <code>docs/ASSUMPTIONS.md</code>.</p>
+        <div class="closing-actions"><a class="secondary" href="#planner">Adjust the plan and re-run</a></div>
       </section>
     </main>
     <div class="provenance-dock" role="note" aria-label="Current data provenance"><span class="badge badge-sample">SAMPLE</span> bundled fictional street</div>
