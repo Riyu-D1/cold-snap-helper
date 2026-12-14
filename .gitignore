@@ -1,0 +1,5 @@
+node_modules/
+.agents/
+.taste-skill/
+playwright-report/
+test-results/

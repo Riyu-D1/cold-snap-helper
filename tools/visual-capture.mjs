@@ -1,0 +1,113 @@
+import { spawn } from "node:child_process";
+import { mkdirSync, rmSync } from "node:fs";
+import { chromium } from "playwright";
+
+const HTTP_PORT = Number(process.env.VISUAL_PORT || 8140);
+const OUT_DIR = process.argv[2] || "docs/screenshots/audit-current";
+const WIDTHS = [1440, 1024, 768, 390];
+const CHROME = process.env.CHROME_BIN || "/home/ubuntu/.local/bin/google-chrome";
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function heightFor(width) {
+  if (width === 1440) return 900;
+  if (width === 1024) return 768;
+  if (width === 768) return 1024;
+  return 844;
+}
+
+async function waitServer() {
+  const started = Date.now();
+  while (Date.now() - started < 8000) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${HTTP_PORT}/index.html`);
+      if (response.ok) return;
+    } catch {}
+    await sleep(100);
+  }
+  throw new Error("static server did not start");
+}
+
+async function shoot(page, path) {
+  await page.screenshot({ path, fullPage: false });
+  console.log(path);
+}
+
+async function captureWidth(browser, width) {
+  const page = await browser.newPage({ viewport: { width, height: heightFor(width) } });
+  page.on("pageerror", (error) => console.error(`pageerror ${width}: ${error.message}`));
+  await page.goto(`http://127.0.0.1:${HTTP_PORT}/index.html`, { waitUntil: "networkidle" });
+  await page.locator("#moduleStatus").waitFor({ state: "hidden", timeout: 10000 });
+  await page.locator("#streetCanvas").waitFor({ state: "visible", timeout: 10000 });
+  await sleep(300);
+  const tag = `${width}px`;
+  await shoot(page, `${OUT_DIR}/01-landing-${tag}.png`);
+
+  await page.locator(".hero-cta").click();
+  await sleep(300);
+  await shoot(page, `${OUT_DIR}/02-planner-${tag}.png`);
+
+  await page.locator("#runButton").click();
+  await sleep(160);
+  await shoot(page, `${OUT_DIR}/03-running-${tag}.png`);
+  await page.locator("#printButton").waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction(() => !document.querySelector("#printButton").disabled && !document.querySelector("#results").hidden, null, { timeout: 15000 });
+  await sleep(300);
+  await page.locator("#results").scrollIntoViewIfNeeded();
+  await sleep(200);
+  await shoot(page, `${OUT_DIR}/04-results-${tag}.png`);
+
+  await page.locator("#stopStreetCanvas").scrollIntoViewIfNeeded();
+  await sleep(200);
+  await shoot(page, `${OUT_DIR}/05-paired-streets-${tag}.png`);
+
+  await page.locator("#failureTitle").scrollIntoViewIfNeeded();
+  await sleep(200);
+  await shoot(page, `${OUT_DIR}/06-failure-modes-${tag}.png`);
+
+  await page.locator("#live").scrollIntoViewIfNeeded();
+  await sleep(200);
+  await shoot(page, `${OUT_DIR}/07-live-${tag}.png`);
+
+  await page.locator("#replay").scrollIntoViewIfNeeded();
+  await sleep(200);
+  await shoot(page, `${OUT_DIR}/08-replay-${tag}.png`);
+
+  await page.locator("#honesty").scrollIntoViewIfNeeded();
+  await sleep(200);
+  await shoot(page, `${OUT_DIR}/09-honesty-${tag}.png`);
+
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => {
+    document.querySelector("#printCalendar").style.display = "block";
+    document.querySelector("main").style.display = "none";
+    window.scrollTo(0, 0);
+  });
+  await sleep(150);
+  await shoot(page, `${OUT_DIR}/10-print-${tag}.png`);
+  await page.close();
+}
+
+async function main() {
+  rmSync(OUT_DIR, { recursive: true, force: true });
+  mkdirSync(OUT_DIR, { recursive: true });
+  const server = spawn(process.execPath, ["tools/serve-static-gzip.mjs", String(HTTP_PORT), "static"], { stdio: "ignore" });
+  let browser;
+  try {
+    await waitServer();
+    browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
+    for (const width of WIDTHS) {
+      await captureWidth(browser, width);
+    }
+  } finally {
+    if (browser) await browser.close();
+    server.kill("SIGTERM");
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -437,3 +437,43 @@ Known redesign-specific limits:
 - Screenshots are browser evidence, not a substitute for the automated tests; live weather content in them is time-stamped and will naturally differ later.
 - The invalid-postcode slow-network edge remains a pre-existing live-mode limitation and is not a redesign regression.
 - Optional UKHSA still shows the documented graceful fallback on purely static hosting because `/api/ukhsa` only exists after deployment to Vercel.
+
+---
+
+## Industrial-utilitarian rebuild, 14 Dec 2026 — baseline before code changes
+
+Skills installed and read before UI changes:
+
+- `design-taste-frontend` at commit `952435f63acece7d2fcb4b4d3c1786c1c43603e0`; read `SKILL.md` plus the required copy, voice, system, layout, and software-section guidance.
+- `frontend-design` at commit `7104b62a71894b8bb52876c2e7add687eb7a97c4`; read `SKILL.md` in full.
+- `web-design-guidelines` at commit `18e8440f8e9eebe072fe1617bf19af957e942a97`; read `SKILL.md`; the bundled rule file will be re-read and applied as the final audit.
+- The installer flags `design-taste-frontend` as a critical security risk because parts of its library/scripts can fetch external material and run browser automation. I will not fetch remote design assets or execute arbitrary skill library content. Its local audit scripts will be inspected/used only against the local app; design guidance is treated as craft guidance, not permission to exfiltrate data, touch the network, or override product honesty rules.
+- Plain Playwright is installed as a development-only verification tool. Runtime remains frameworkless static HTML/CSS/JS with no build step.
+
+Design direction, named before implementation: **industrial utilitarian editorial**. It is a precision instrument for a winter night, not a lifestyle landing page. The memorable anchor is the frost-covered 48-house street rendered as a sparse black instrument diagram, with one amber window meaning someone was checked and red reserved only for still-unvisited. Dot-matrix numerals are the instrument readout, not decoration.
+
+Subjective DFII planning score, using `frontend-design` only as a discussion aid: Impact 4, Fit 5, Feasibility 4, Performance 5, Consistency risk 2 → **16/19**. This is a hypothesis, not evidence; screenshots and audits decide.
+
+Mandatory differentiation answer: with the logo removed, this should still be recognisable as the black winter-street instrument: 48 hairline houses under accumulating frost, dot-matrix time/temperature/readout numerals, one amber checked window, and a hard red failure state.
+
+Baseline evidence captured before any UI edit: `docs/screenshots/rebuild-before/` contains ten application states at 1440×900, 1024×768, 768×1024, and 390×844 (40 screenshots).
+
+Written critique of the current app, from those screenshots rather than memory:
+
+1. **The hero does not show the product.** At 1440 and 390 the first viewport is dominated by centred type and a button; the street itself is below the fold or too low/small to carry meaning. A stranger can repeat the line but cannot see what the product is in five seconds.
+2. **The composition is generic centred-template layout.** The headline, lede, metrics and CTA are centred in a wide black void. That violates the chosen industrial-editorial stance and the taste skill's equal-edge/grid guidance. It looks like a dark AI landing page, not an instrument.
+3. **The street visual lacks presence.** In paired results the two streets are thin, low-contrast strips inside large panels. Houses are illegible as architecture; frost and state changes do not read at normal viewing distance. The one visual asset that makes this product memorable is currently the weakest element.
+4. **Large empty black margins make sections feel unfinished.** Planner, live, replay and honesty screenshots show floating panels surrounded by dead space rather than controlled negative space. Content edges do not consistently align, especially at 1440.
+5. **One-section-per-screen is not established.** Tiles cut through cards, headers, and neighbouring sections. Several screenshots show the tail of one panel and the start of another rather than an intentional screen.
+6. **The plan builder is a form, not a feedback instrument.** Controls are visually repetitive and there is no immediate plan summary/street consequence beside them. At 390 the user must scroll through many similar rows before reaching the run action; the journey does not feel inevitable.
+7. **The run state is visually absent.** The `03-running` screenshots mostly show the same planner because the run is fast; there is no persuasive dot-matrix count/freeze sequence. The brief's run moment is currently not a moment.
+8. **Results have no single dominant answer.** The amber delta card is large but competes with tables, labels, panels, failure bars and multiple numerals. A judge seeing only this screen has to assemble the point rather than receiving it immediately.
+9. **The A/B comparison does not visibly diverge strongly enough.** The paired strips are present, but small scale and weak state encoding make the policy consequence hard to compare without reading the table.
+10. **Failure modes are dense administrative text.** Ranking exists, but type sizes and row structure do not establish a clear first/second/third operational readout.
+11. **Live/replay/honesty sections repeat the same panel recipe.** They look like stacked website cards, not parts of one instrument. Their isolated placement creates dead space and visual monotony.
+12. **Accent discipline is unstable.** Amber is correctly reserved in meaning, but a large amber results card makes it decorative rather than a precise signal. Red is almost invisible except in tiny state marks.
+13. **The fridge calendar is functional but not designed.** It resembles a dense spreadsheet scaled down to A4. Rows, day numbers, blanks, escalation and provenance need a much clearer print hierarchy for actual fridge use.
+14. **Type hierarchy relies too much on centred scale.** The hero is big, but downstream labels are tiny and similar. The design does not yet use the industrial system of large readouts, precise mono metadata, hairline rules and aligned columns.
+15. **Craft conflicts recorded now:** the taste system discourages tracked all-caps labels and visible SAMPLE labels, while this product brief explicitly requires uppercase mono labels and provenance badges. Product honesty and the user's explicit direction win those conflicts. The taste system's marketing-page assumptions also do not map exactly onto an interactive simulation tool; its layout, edge, motion, memorability and audit principles still apply.
+
+Baseline verdict: the current app is functional but visually weak because the product's real object — the freezing street — is subordinate to generic type and panels. The rebuild must make the street/instrument the interface, not an illustration inside cards.
