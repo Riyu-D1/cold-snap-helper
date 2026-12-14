@@ -2513,8 +2513,7 @@ html.m-enter-done .hero-street {
     visibility: hidden;
   }
 
-  .weather-trace li:nth-child(4n+1) b,
-  .weather-trace li[class] b {
+  .weather-trace li:nth-child(4n+1) b {
     visibility: visible;
   }
 
