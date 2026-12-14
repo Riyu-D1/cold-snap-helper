@@ -2248,6 +2248,10 @@ html.m-enter-done .hero-street {
     padding-block: 1.2rem;
   }
 
+  .hero-panel {
+    padding-top: calc(var(--nav-height) + clamp(1rem, 2vw, 1.5rem));
+  }
+
   .section-heading {
     margin-bottom: 1.2rem;
   }
