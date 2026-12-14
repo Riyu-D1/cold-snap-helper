@@ -200,6 +200,7 @@ input:focus-visible {
   letter-spacing: 0.12em;
   text-decoration: none;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .brand small {
@@ -1271,7 +1272,7 @@ input:hover {
   margin-bottom: 1.3rem;
   color: var(--amber);
   font-family: "Doto", "Geist Mono", monospace;
-  font-size: 2.7rem;
+  font-size: 1.7rem;
   line-height: 0.85;
 }
 
@@ -1452,7 +1453,7 @@ input:hover {
 
 @media (max-width: 719px) {
   :root {
-    --nav-height: 5.7rem;
+    --nav-height: 4rem;
   }
 
   .app-shell {
@@ -2022,5 +2023,238 @@ html.m-enter-done .hero-street {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.signal-path,
+.archive-strip {
+  position: static;
+  width: auto;
+  margin: clamp(1.5rem, 5vh, 3rem) 0 0;
+  padding: 0;
+  border-left: 0;
+}
+
+.signal-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr) 3rem minmax(0, 1fr);
+  border: 1px solid var(--hairline);
+  background: var(--hairline);
+  gap: 1px;
+}
+
+.signal-track div {
+  min-height: 11rem;
+  padding: 1.1rem;
+  background: var(--surface);
+}
+
+.signal-track span,
+.signal-track small {
+  display: block;
+  font-family: "Geist Mono", monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.signal-track span {
+  color: var(--muted);
+}
+
+.signal-track strong {
+  display: block;
+  margin: 0.85rem 0 0.45rem;
+  font-size: clamp(1.1rem, 2vw, 1.55rem);
+  font-family: "Geist Sans", system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.signal-track small {
+  color: var(--secondary);
+  line-height: 1.55;
+}
+
+.signal-track i {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  background: var(--surface);
+}
+
+.signal-track i::before {
+  position: absolute;
+  top: 50%;
+  left: 0.65rem;
+  width: 1.55rem;
+  border-top: 2px solid var(--amber);
+  content: "";
+}
+
+.signal-track i::after {
+  position: absolute;
+  top: calc(50% - 0.32rem);
+  right: 0.58rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-top: 2px solid var(--amber);
+  border-right: 2px solid var(--amber);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.archive-scale {
+  position: relative;
+  height: 12rem;
+  margin-top: 1rem;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.archive-scale::before {
+  position: absolute;
+  right: 5%;
+  left: 5%;
+  top: 58%;
+  border-top: 1px solid var(--hairline-strong);
+  content: "";
+}
+
+.archive-marker {
+  position: absolute;
+  bottom: 2rem;
+  left: var(--at);
+  display: grid;
+  min-width: 4.7rem;
+  transform: translateX(-50%);
+}
+
+.archive-marker::before {
+  width: 2px;
+  height: 2rem;
+  margin: 0 auto 0.45rem;
+  background: var(--hairline-strong);
+  content: "";
+  order: 2;
+}
+
+.archive-key::before {
+  background: var(--amber);
+}
+
+.archive-marker strong {
+  color: var(--ink);
+  font-family: "Doto", "Geist Mono", monospace;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.archive-key strong {
+  color: var(--amber);
+}
+
+.archive-marker small {
+  max-width: 5.4rem;
+  color: var(--secondary);
+  font-family: "Geist Mono", monospace;
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.archive-edge {
+  transform: translateX(0);
+}
+
+.archive-end {
+  transform: translateX(-100%);
+}
+
+.archive-caption {
+  display: block;
+  margin-top: 0.65rem;
+  color: var(--secondary);
+  font-family: "Geist Mono", monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.evidence-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 1rem;
+  border: 1px solid var(--hairline);
+  background: var(--hairline);
+}
+
+.evidence-strip span {
+  display: grid;
+  min-height: 7rem;
+  align-content: center;
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.evidence-strip strong {
+  color: var(--ink);
+  font-size: clamp(1.8rem, 4vw, 3.1rem);
+}
+
+.evidence-strip em {
+  color: var(--secondary);
+  font-family: "Geist Mono", monospace;
+  font-size: 0.65rem;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.closing-actions {
+  margin-top: 1.4rem;
+}
+
+@media (max-width: 719px) {
+  .signal-track {
+    grid-template-columns: 1fr;
+  }
+
+  .signal-track i {
+    min-height: 2.2rem;
+  }
+
+  .signal-track i::before {
+    top: 0.25rem;
+    left: 50%;
+    width: 0;
+    height: 1.4rem;
+    border-top: 0;
+    border-left: 2px solid var(--amber);
+  }
+
+  .signal-track i::after {
+    top: auto;
+    right: auto;
+    bottom: 0.22rem;
+    left: calc(50% - 0.32rem);
+    transform: rotate(135deg);
+  }
+
+  .archive-scale {
+    height: 13rem;
+  }
+
+  .archive-marker small {
+    max-width: 4.2rem;
+    font-size: 0.48rem;
+  }
+
+  .evidence-strip {
+    grid-template-columns: 1fr;
   }
 }

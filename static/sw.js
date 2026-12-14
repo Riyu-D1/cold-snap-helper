@@ -19,6 +19,10 @@ const APP_SHELL = [
   "./js/sim/street.js",
   "./js/sim/weather-scenarios.js",
   "./js/ui/dayfive.js",
+  "./js/moments/lib.js",
+  "./js/moments/moments.js",
+  "./js/moments/counter-rolls/moment.css",
+  "./js/moments/counter-rolls/moment.js",
   "./js/ui/journey-logic.js",
   "./js/ui/simulation-worker.js",
 ];

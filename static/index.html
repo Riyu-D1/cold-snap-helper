@@ -35,14 +35,14 @@
     <main id="main">
       <section class="hero-panel screen-section" data-enter aria-labelledby="pageTitle">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="badge badge-sample">SAMPLE</span> Hackstead Winterfest · winter emergency services</p>
+          <p class="eyebrow"><span class="badge badge-sample">SAMPLE</span> Hackstead Winterfest</p>
           <h1 id="pageTitle">Cold-snap planning for the Friday knock.</h1>
           <div class="hero-lower">
             <p class="pitch">The ice melts on Tuesday. She still needs someone to knock on Friday. Build a check-in plan for Mrs A, freeze this street 1,000 times, and see whether anyone still knocks after the ice has melted.</p>
             <div class="hero-actions">
-              <div class="hero-metrics" aria-label="Core simulation facts">
-                <div><span class="dot-number">1,000</span><span class="metric-label">paired freezes</span></div>
-                <div><span class="dot-number">DAY 5</span><span class="metric-label">check-again day</span></div>
+              <div class="hero-metrics" data-moment="counter-rolls" aria-label="Core simulation facts">
+                <div><span class="dot-number t-stat">1,000</span><span class="metric-label">paired freezes</span></div>
+                <div><span class="dot-number t-stat">DAY 5</span><span class="metric-label">check-again day</span></div>
               </div>
               <a class="primary hero-cta" href="#planner">Build the check-in plan</a>
             </div>
@@ -162,7 +162,7 @@
               <p class="control-feedback" id="capacityFeedback"></p>
             </fieldset>
 
-            <div class="run-console" data-moment="counter-rolls" data-moment-mounted aria-live="polite">
+            <div class="run-console" aria-live="polite">
               <output id="runCounter" class="run-counter dot-number" hidden>0</output>
               <button type="submit" id="runButton" class="primary">Run 1,000 simulations</button>
               <button type="button" id="skipRunButton" class="secondary" hidden>Skip</button>
@@ -266,10 +266,15 @@
           <button type="button" id="backToSample" class="secondary" hidden>Back to bundled street</button>
         </form>
         <p id="postcodeStatus" class="status-message" role="status" aria-live="polite"></p>
-        <aside class="instrument-note" aria-label="Live weather data path">
+        <aside class="instrument-note signal-path" aria-label="Live weather data path">
           <p class="instrument-label">Data path</p>
-          <strong>POSTCODE → YOUR BROWSER → OPEN-METEO</strong>
-          <span>No account. No proxy. The offline sample street remains the main path.</span>
+          <div class="signal-track">
+            <div><span>Input</span><strong>UK postcode</strong><small>Checked locally before any fetch.</small></div>
+            <i aria-hidden="true"></i>
+            <div><span>Your browser</span><strong>Direct fetch</strong><small>postcodes.io and Open-Meteo see the request; the app host does not.</small></div>
+            <i aria-hidden="true"></i>
+            <div><span>Same street</span><strong>Weather changes only</strong><small>Households, seed, failure streams, and plan stay paired.</small></div>
+          </div>
         </aside>
         <div class="optional-steps" aria-label="What live mode does">
           <div><span>01</span><strong>Check the postcode format</strong><p>Invalid or non-UK input is rejected before any fetch.</p></div>
@@ -293,10 +298,16 @@
           <button type="button" id="replayButton" class="secondary">Run December 2022 replay</button>
           <button type="button" id="replayBackButton" class="secondary" hidden>Back to bundled street</button>
         </div>
-        <aside class="instrument-note replay-note" aria-label="December 2022 replay markers">
-          <p class="instrument-label">ERA5 archive · London reference</p>
-          <strong>05—25 DEC 2022</strong>
-          <span>Coldest 16 Dec · thaw 19 Dec · modelled peak need 20 Dec · Day Five 21 Dec. OFFICIAL reconstructed weather; MODELLED households.</span>
+        <aside class="instrument-note archive-strip" aria-label="December 2022 replay markers">
+          <p class="instrument-label">ERA5 archive · London reference · OFFICIAL reconstructed weather</p>
+          <div class="archive-scale" role="img" aria-label="Archive timeline from 5 to 25 December 2022. Coldest day 16 December, thaw 19 December, modelled peak need 20 December, Day Five 21 December.">
+            <span class="archive-marker archive-edge" style="--at: 0%"><strong>05</strong><small>window opens</small></span>
+            <span class="archive-marker archive-key" style="--at: 55%"><strong>16</strong><small>coldest day</small></span>
+            <span class="archive-marker" style="--at: 70%"><strong>19</strong><small>ice starts melting</small></span>
+            <span class="archive-marker archive-key" style="--at: 80%"><strong>21</strong><small>Day Five</small></span>
+            <span class="archive-marker archive-edge archive-end" style="--at: 100%"><strong>25</strong><small>window closes</small></span>
+          </div>
+          <span class="archive-caption">MODELLED households and consequences; the weather archive is the only observed part.</span>
         </aside>
         <div class="optional-steps replay-steps" aria-label="December 2022 replay reading">
           <div><span>05</span><strong>Archive window opens</strong><p>ERA5 reconstructed daily weather begins on 5 December 2022.</p></div>
@@ -312,10 +323,10 @@
           <p class="section-kicker">How do we know?</p>
           <h2 id="honestyTitle">Evidence and limits.</h2>
         </div>
+        <div id="paramCounts" class="evidence-strip" aria-label="Simulation evidence register"></div>
         <div class="honesty-grid">
           <div>
             <h3>What the simulation does</h3>
-            <p id="paramCounts" class="plain-note"></p>
             <p>It uses fixed seeded random streams. The same plan and seed always produce the same result. The A/B comparison is paired: households, weather, and failure draws do not shuffle when the checking policy changes.</p>
             <p>Cold exposure accumulates first. Need for a visit appears later using a lag shape that peaks around five days after cold weather, then check-ins, escalation, and limited visit capacity decide whether anyone finds it.</p>
           </div>
@@ -369,6 +380,7 @@
     <div class="noscript-warning">This planner needs JavaScript because the simulation runs in your browser. No account or network is needed for the bundled street.</div>
   </noscript>
   <script src="./js/config.js"></script>
+  <script type="module" src="./js/moments/moments.js"></script>
   <script type="module" src="./js/ui/dayfive.js"></script>
 </body>
 </html>

@@ -881,7 +881,11 @@ function init() {
     acc[entry.basis] = (acc[entry.basis] || 0) + 1;
     return acc;
   }, {});
-  elements.paramCounts.textContent = `Parameter register: ${counts.source || 0} sourced entries and ${counts.assumption || 0} explicit assumptions. Exact weights and failure probabilities are assumptions unless a citation is shown in docs/ASSUMPTIONS.md.`;
+  elements.paramCounts.innerHTML = [
+    `<span><strong class="dot-number">${counts.source || 0}</strong><em>sourced entries</em></span>`,
+    `<span><strong class="dot-number">${counts.assumption || 0}</strong><em>explicit assumptions</em></span>`,
+    `<span><strong class="dot-number">${RUN_COUNT.toLocaleString("en-GB")}</strong><em>paired freezes per policy</em></span>`,
+  ].join("");
   updateProvenanceDock();
   elements.moduleStatus.hidden = true;
 }
