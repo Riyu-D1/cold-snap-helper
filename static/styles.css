@@ -2690,3 +2690,13 @@ td[data-label] {
     margin-top: 1.25rem;
   }
 }
+
+@media (max-width: 900px) {
+  .plan-instrument.is-running {
+    bottom: calc(6.4rem + env(safe-area-inset-bottom));
+  }
+
+  #planForm.is-running .run-console {
+    bottom: calc(0.7rem + env(safe-area-inset-bottom));
+  }
+}

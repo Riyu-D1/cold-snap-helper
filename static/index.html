@@ -27,7 +27,7 @@
   <a class="skip-link" href="#main">Skip to the planner</a>
   <div class="app-shell wrap" id="appShell">
     <header class="site-header wrap">
-      <a class="brand" href="#main" aria-label="Day Five home"><span>DAY FIVE</span><small>Winter instrument · UK</small></a>
+      <a class="brand" href="#main" aria-label="Day Five home"><span translate="no">DAY FIVE</span><small>Winter instrument · UK</small></a>
       <nav class="header-nav" aria-label="Page sections">
         <a href="#planner">Plan</a>
         <a href="#results">Results</a>
@@ -151,7 +151,7 @@
             <fieldset>
               <legend>Visit capacity and Day Five</legend>
               <label class="capacity-row"><span>Routine visits available each day</span>
-                <input id="capacity" name="capacity" type="number" min="0" max="8" step="1" value="3" inputmode="numeric">
+                <input id="capacity" name="capacity" type="number" min="0" max="8" step="1" value="3" inputmode="numeric" autocomplete="off">
               </label>
               <div class="choice-cards" role="radiogroup" aria-label="When checking stops">
                 <label class="choice-card">
@@ -216,7 +216,7 @@
         <div class="playback results-playback" aria-label="Representative simulation playback">
           <button type="button" id="playPause" class="secondary" disabled>Play</button>
           <label for="dayScrub">Representative day</label>
-          <input type="range" id="dayScrub" min="0" max="11" value="0" step="1" disabled>
+          <input type="range" id="dayScrub" name="representativeDay" min="0" max="11" value="0" step="1" disabled>
           <output id="dayOutput" for="dayScrub">Day 0</output>
         </div>
 

@@ -497,12 +497,12 @@ function renderExtraCheckIns(checkIns) {
   elements.extraCheckIns.innerHTML = checkIns.map((check, index) => `
     <div class="control-row" data-extra-check${check.addedBySuggestion ? ' data-added-by-suggestion="true"' : ""}>
       <label><span>Extra check ${index + 1}</span>
-        <select data-extra-hour>
+        <select data-extra-hour name="extraHour${index + 1}">
           ${hours.map((hour) => `<option value="${hour}"${hour === check.hour ? " selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`).join("")}
         </select>
       </label>
       <label><span>Channel</span>
-        <select data-extra-channel>
+        <select data-extra-channel name="extraChannel${index + 1}">
           ${["text", "call", "knock"].map((channel) => `<option value="${channel}"${channel === check.channel ? " selected" : ""}>${channel === "knock" ? "neighbour knock" : channel}</option>`).join("")}
         </select>
       </label>
