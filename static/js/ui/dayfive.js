@@ -308,6 +308,7 @@ function startRunCounter() {
   skip.hidden = false;
   if (elements.runCanvas) elements.runCanvas.hidden = false;
   elements.planInstrument?.classList.add("is-running");
+  elements.form?.classList.add("is-running");
   counter.textContent = "0";
   elements.statusMessage.textContent = "Freezing paired streets under each policy. Skip shows the seeded result as soon as the worker finishes.";
   const duration = 520;
@@ -343,6 +344,7 @@ function startRunCounter() {
       counter.hidden = true;
       if (elements.runCanvas) elements.runCanvas.hidden = true;
       elements.planInstrument?.classList.remove("is-running");
+      elements.form?.classList.remove("is-running");
     },
   };
 }

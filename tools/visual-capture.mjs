@@ -55,7 +55,7 @@ async function captureWidth(browser, width) {
   await page.goto(`http://127.0.0.1:${HTTP_PORT}/index.html`, { waitUntil: "networkidle" });
   await page.locator("#moduleStatus").waitFor({ state: "hidden", timeout: 10000 });
   await page.locator("#streetCanvas").waitFor({ state: "visible", timeout: 10000 });
-  await sleep(300);
+  await sleep(950);
   const tag = `${width}px`;
   await shoot(page, `${OUT_DIR}/01-landing-${tag}.png`);
 
