@@ -388,7 +388,7 @@ Performance notes:
 
 - The pointer/tap technical judge path is under 2 seconds even under the throttled mobile profile: 1,563ms measured. The longer 2,552ms `ui-smoke` number is not a tap path; it deliberately tabs through every header and planner control as an accessibility audit before pressing Enter.
 - `tools/serve-static-gzip.mjs` is test infrastructure only. It serves text assets with gzip so the throttled measurement resembles the production static hosts documented in DEPLOY.md rather than Python's uncompressed development server. The app still requires no build step.
-- Initial uncompressed core text payload measured by the claims audit after the final rebuilt interface and review fixes: 180,863 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
+- Initial uncompressed core text payload measured by the claims audit after the final rebuilt interface and review fixes: 181,208 bytes. Font files are separate compressed `.woff2` assets and are pre-cached for offline use.
 - Module workers are UI orchestration only. `static/js/sim/` remains byte-for-byte untouched from merged `main`.
 - Service-worker install requests use `cache: "no-cache"` so a versioned redesign cache cannot silently reuse heuristically cached old shell assets. `vercel.json` already serves `sw.js` itself with `cache-control: no-cache`.
 
@@ -577,8 +577,8 @@ node --test tests-js/
 
 node tools/ui-smoke.mjs
 status PASS
-loadToStreetMs 142
-judgePathMs 1711 strict keyboard-access audit path
+loadToStreetMs 161
+judgePathMs 1738 strict keyboard-access audit path
 printPages 1
 externalResources []
 offline service-worker reload PASS
@@ -586,8 +586,8 @@ failures []
 
 THROTTLED=1 node tools/ui-smoke.mjs
 status PASS
-loadToStreetMs 1143
-judgePathMs 2892 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
+loadToStreetMs 1157
+judgePathMs 2942 strict keyboard-access audit path at 150ms latency, 200kB/s download, 4x CPU throttle
 printPages 1
 offline service-worker reload PASS
 externalResources []
@@ -595,27 +595,27 @@ failures []
 
 node tools/pointer-perf.mjs
 status PASS
-loadToStreetMs 144
-pointerJudgePathMs 736
-simulationMs 133.8
+loadToStreetMs 127
+pointerJudgePathMs 707
+simulationMs 142.2
 parallelSimulation true
 
 THROTTLED=1 node tools/pointer-perf.mjs
 status PASS
-loadToStreetMs 1118
-pointerJudgePathMs 1794
-simulationMs 489.4
+loadToStreetMs 1117
+pointerJudgePathMs 1763
+simulationMs 436.5
 parallelSimulation true
 
 node tools/check-claims.mjs
 Result: PASS — all checked quoted simulation/replay numbers match fresh runs.
-Initial core payload 180863 bytes uncompressed.
+Initial core payload 181208 bytes uncompressed.
 
 node tools/failure-drills.mjs
 Overall: PASS — 12/12 drills passed.
 ```
 
-The 2,892ms throttled `ui-smoke` number is the deliberately strict keyboard-access audit path that tabs through planner controls. The actual pointer/tap judge path under the same throttled mobile profile is 1,794ms, satisfying the under-about-2s requirement.
+The 2,942ms throttled `ui-smoke` number is the deliberately strict keyboard-access audit path that tabs through planner controls. The actual pointer/tap judge path under the same throttled mobile profile is 1,763ms, satisfying the under-about-2s requirement.
 
 Final GUI verification:
 
@@ -638,7 +638,7 @@ README/thumbnail/evidence status:
 - `docs/SUBMISSION.md` now refers to the twelve-state four-width evidence set.
 - The Devpost thumbnail was regenerated from the new hero street at 1280×720.
 
-Commit-shape note: the user asked for commits per screen. The actual commits are grouped by interdependent journey slices (`landing/planner`, `run/results`, optional evidence, shell/accessibility/performance`, `evidence/docs) because the shared shell, canvas renderer, and responsive rules affected multiple screens atomically. Screenshot evidence is nevertheless captured per individual state and width.
+Commit-shape note: the user asked for commits per screen. The actual commits are grouped by interdependent journey slices (`landing/planner`, `run/results`, optional evidence, `shell/accessibility/performance`, `evidence/docs`) because the shared shell, canvas renderer, and responsive rules affected multiple screens atomically. Screenshot evidence is nevertheless captured per individual state and width.
 
 Deployment steps for Riyansh — unchanged and still not performed by Devin:
 
@@ -667,4 +667,16 @@ Devin Review on commit `a748bbc` found one security issue and five bugs. All six
 5. The tablet density media query removed the landing header clearance. It now preserves the fixed-nav padding, and follow-up compression keeps the normal 1024×768 state summary visible inside the first screen.
 6. Escalation crossing midnight was omitted from the 24-hour plan timeline. Hours now wrap onto the repeating daily timeline; a 20:00 check with 6h delay shows the expected 02:00/08:00/14:00 escalation steps.
 
-A final visual pass after those fixes also removed overlapping mobile replay marker labels; the adjacent archive key already carries the same dates. The final 48-capture set was regenerated after all review fixes. The final verification table above is the post-review run.
+A visual pass after those fixes also removed overlapping mobile replay marker labels; the adjacent archive key already carries the same dates.
+
+
+### Second review round, 14 Dec 2026
+
+The fresh review of commit `726f148` found three follow-on bugs, all caused or exposed by the first round's fixes. All three were fixed in separate commits and triaged as resolved:
+
+1. Dense tablet widths could still clip the street summary because the hero had a fixed `100svh` height. The fixed height was removed; the section keeps `min-height: 100svh` for the intended one-screen composition when content fits, but can expand rather than clip when it does not.
+2. An escalation step landing on a scheduled check hour was visually swallowed because translucent escalation paint replaced solid check paint. Overlaps now keep the solid check colour, add a dark escalation stripe, and expose a combined tooltip such as `17:00 · escalation step + scheduled check`.
+3. Moving the zero line inside the replay plot shifted the mobile `nth-child` date-selection rhythm. The zero line is now after the date columns in DOM order, and narrow screens use only evenly spaced date labels (`05/09/13/17/21/25`); the archive key still carries the exact coldest/thaw/Day Five dates.
+
+
+The final 48-capture set, Devpost thumbnail, claims audit, and verification table were regenerated again after this second review round.
