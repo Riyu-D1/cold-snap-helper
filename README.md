@@ -72,10 +72,17 @@ Current evidence is in [`docs/PROGRESS.md`](docs/PROGRESS.md). The claims audit 
 
 ## Screenshots
 
-Thirteen captioned screens are each captured at desktop (1440px) and phone (400px) widths in [`docs/screenshots/`](docs/screenshots/) and indexed in [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md). The regenerated 1280×720 Devpost thumbnail is included. Recapture with:
+The rebuilt interface is captured as twelve journey states at 1440px, 1024px, 768px and 390px in [`docs/screenshots/rebuild-after/`](docs/screenshots/rebuild-after/), with a small pre-rebuild comparison set in [`docs/screenshots/rebuild-before/`](docs/screenshots/rebuild-before/). The states and evidence frame are indexed in [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md). Recapture with:
 
 ```sh
-PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/capture-screenshots.mjs
+PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" python3 -m http.server 8140 --directory static &
+PATH="$HOME/.nvm/versions/node/v22.24.0/bin:$PATH" node tools/visual-capture.mjs docs/screenshots/rebuild-after
+```
+
+The regenerated 1280×720 Devpost thumbnail at `docs/screenshots/12-devpost-thumbnail.jpg` is composed from the new hero street by:
+
+```sh
+python3 tools/make-thumbnail.py
 ```
 
 ## Repository guide

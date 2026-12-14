@@ -1493,7 +1493,7 @@ input:hover {
   .hero-lower,
   .hero-actions,
   .postcode-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .run-console {

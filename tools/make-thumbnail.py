@@ -10,8 +10,8 @@ AMBER = "#F59E0B"
 HAIRLINE = (255, 255, 255, 20)
 
 ROOT = "docs/screenshots"
-source = Image.open(f"{ROOT}/06-day-five-street-desktop.jpg").convert("RGB")
-street = source.crop((250, 390, 1180, 630))
+source = Image.open(f"{ROOT}/rebuild-after/01-landing-1440px.png").convert("RGB")
+street = source.crop((120, 540, 1320, 840))
 street = ImageOps.fit(street, (1168, 292), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
 
 img = Image.new("RGB", (W, H), BG)
@@ -23,7 +23,7 @@ doto = lambda size: ImageFont.truetype("static/fonts/doto-latin-700-normal.woff2
 
 x = 56
 y = 34
-d.text((x, y), "SAMPLE  ·  HACKSTEAD WINTERFEST — WINTER EMERGENCY SERVICES", font=mono(15), fill=SECONDARY)
+d.text((x, y), "SAMPLE  ·  HACKSTEAD WINTERFEST — WINTER CHECK-IN STRESS TEST", font=mono(15), fill=SECONDARY)
 
 headline = sans(54)
 d.text((x, 78), "The ice melts on Tuesday. She still", font=headline, fill=INK)
@@ -47,7 +47,7 @@ md = ImageDraw.Draw(mask)
 md.rounded_rectangle((0, 0, street.size[0], street.size[1]), radius=18, fill=255)
 img.paste(street, (sx, sy), mask)
 d.rounded_rectangle((sx, sy, sx + street.size[0], sy + street.size[1]), radius=18, outline=(255,255,255,28), width=1)
-d.text((sx, 698), "PLANNING STRESS TEST · NOT A PREDICTION ABOUT ANY PERSON OR STREET", font=mono(12), fill=MUTED)
+d.text((sx, 690), "PLANNING STRESS TEST · NOT A PREDICTION ABOUT ANY PERSON OR STREET", font=mono(11), fill=MUTED)
 
 img.save(f"{ROOT}/12-devpost-thumbnail.jpg", quality=92)
 print(f"{ROOT}/12-devpost-thumbnail.jpg")

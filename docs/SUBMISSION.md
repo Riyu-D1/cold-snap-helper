@@ -12,7 +12,7 @@ This is a draft pack, not a submitted entry. Bracketed `[RIYANSH: ...]` placehol
 | Public repo | **PASS** | `gh repo view` reported `PUBLIC` for <https://github.com/Riyu-D1/cold-snap-helper>. |
 | Secret grep | **PASS** | High-confidence secret-pattern scan over tracked files found no matches on 10 Dec 2026. No secrets are required. |
 | Licence | **PASS** | `LICENSE` added as MIT. Riyansh still owns the final licence decision. |
-| Captioned screenshots | **PASS** | 11 captioned gallery screenshots indexed in `docs/SCREENSHOTS.md`. |
+| Captioned screenshots | **PASS** | Twelve rebuilt journey states, each captured at four widths, indexed in `docs/SCREENSHOTS.md`. |
 | Thumbnail showing street/Day Five moment | **PASS** | `docs/screenshots/12-devpost-thumbnail.jpg`, 1280×720. |
 | Video recorded with captions | **FAIL — owner action pending** | Script below is ready. Record, caption, and check the first 10 seconds show the app. |
 | Devpost placeholders replaced | **FAIL — owner action pending** | Bracketed placeholders are intentionally preserved below for Riyansh. |

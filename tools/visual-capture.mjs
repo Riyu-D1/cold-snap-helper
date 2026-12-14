@@ -66,35 +66,49 @@ async function captureWidth(browser, width) {
   await sleep(100);
   await shoot(page, `${OUT_DIR}/02-planner-${tag}.png`);
 
+  await page.selectOption("#eveningChannel", "text");
+  await page.selectOption("#escalationDelay", "4");
+  await sleep(180);
+  await shoot(page, `${OUT_DIR}/03-plan-feedback-${tag}.png`);
+  await page.selectOption("#eveningChannel", "call");
+  await page.selectOption("#escalationDelay", "2");
+  await sleep(100);
+
   await page.locator("#runButton").click();
   await sleep(160);
-  await shoot(page, `${OUT_DIR}/03-running-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/04-running-${tag}.png`);
   await page.locator("#printButton").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => !document.querySelector("#printButton").disabled && !document.querySelector("#results").hidden, null, { timeout: 15000 });
   await sleep(300);
   await scrollSection(page, "#results");
   await sleep(200);
-  await shoot(page, `${OUT_DIR}/04-results-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/05-results-${tag}.png`);
 
   await scrollSection(page, "#stopStreetCanvas");
   await sleep(200);
-  await shoot(page, `${OUT_DIR}/05-paired-streets-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/06-paired-streets-${tag}.png`);
 
   await scrollSection(page, "#failureTitle");
   await sleep(200);
-  await shoot(page, `${OUT_DIR}/06-failure-modes-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/07-failure-modes-${tag}.png`);
 
   await scrollSection(page, "#live");
   await sleep(200);
-  await shoot(page, `${OUT_DIR}/07-live-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/08-live-${tag}.png`);
 
   await scrollSection(page, "#replay");
   await sleep(200);
-  await shoot(page, `${OUT_DIR}/08-replay-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/09-replay-${tag}.png`);
 
   await scrollSection(page, "#honesty");
   await sleep(200);
-  await shoot(page, `${OUT_DIR}/09-honesty-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/10-honesty-${tag}.png`);
+
+  await page.locator("#textSizeToggle").click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(250);
+  await shoot(page, `${OUT_DIR}/11-large-text-${tag}.png`);
+  await page.locator("#textSizeToggle").click();
 
   await page.emulateMedia({ media: "print" });
   await page.evaluate(() => {
@@ -103,7 +117,7 @@ async function captureWidth(browser, width) {
     window.scrollTo(0, 0);
   });
   await sleep(150);
-  await shoot(page, `${OUT_DIR}/10-print-${tag}.png`);
+  await shoot(page, `${OUT_DIR}/12-print-${tag}.png`);
   await page.close();
 }
 
