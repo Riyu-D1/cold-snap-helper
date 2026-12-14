@@ -2619,3 +2619,14 @@ td[data-label] {
 #planForm.is-running #printButton {
   display: none;
 }
+
+@media (min-width: 720px) and (max-width: 900px) {
+  .hero-lower {
+    grid-template-columns: 1fr;
+    gap: 1.1rem;
+  }
+
+  .hero-actions {
+    justify-content: space-between;
+  }
+}
