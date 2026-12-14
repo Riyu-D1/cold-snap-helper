@@ -786,11 +786,7 @@ input:hover {
   border-left: 1px solid var(--hairline);
 }
 
-.plan-instrument h3 {
-  font-size: clamp(1.2rem, 1.8vw, 1.45rem);
-  line-height: 1;
-  letter-spacing: -0.035em;
-}
+
 
 .plan-summary {
   display: grid;
@@ -2699,4 +2695,37 @@ td[data-label] {
   #planForm.is-running .run-console {
     bottom: calc(0.7rem + env(safe-area-inset-bottom));
   }
+}
+
+.site-header {
+  padding: 0 1rem;
+}
+
+@media (max-width: 430px) {
+  .hero-panel {
+    padding-top: calc(var(--nav-height) + 1rem);
+  }
+}
+
+@media (max-width: 430px) {
+  .site-header {
+    padding-inline: 0.7rem;
+  }
+}
+
+@media (max-width: 719px) {
+  .evidence-strip span {
+    min-height: 5.2rem;
+    padding: 0.75rem;
+  }
+}
+
+@media (min-width: 720px) {
+  .section-heading {
+    grid-template-columns: minmax(0, 7fr) minmax(19rem, 5fr);
+  }
+}
+
+.app-shell {
+  padding-top: 0;
 }

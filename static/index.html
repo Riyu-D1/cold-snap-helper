@@ -254,7 +254,7 @@
       <section class="live-panel screen-section" id="live" aria-labelledby="liveTitle">
         <div class="section-heading">
           <p class="section-kicker">Optional · use your postcode</p>
-          <h2 id="liveTitle">Live UK weather check.</h2>
+          <h2 id="liveTitle">Live weather for the same street.</h2>
           <p class="plain-note">The bundled street stays the judging path. Live weather is fetched directly by your browser from postcodes.io and Open-Meteo; it is never required and never proxied through the app’s host.</p>
         </div>
         <form id="postcodeForm" class="postcode-form">
@@ -335,25 +335,25 @@
       <section class="honesty-panel screen-section" id="honesty" aria-labelledby="honestyTitle">
         <div class="section-heading">
           <p class="section-kicker">How do we know?</p>
-          <h2 id="honestyTitle">Evidence and limits.</h2>
+          <h2 id="honestyTitle">Evidence behind the stress test.</h2>
         </div>
         <div id="paramCounts" class="evidence-strip" aria-label="Simulation evidence register"></div>
         <p class="official-context"><span class="badge badge-official">OFFICIAL</span> UKHSA estimates 2,788 cold-associated deaths in England in winter 2024–25 (95% CI 2,149–3,438). That is population-level context, not a prediction for a postcode or person.</p>
         <div class="honesty-grid">
           <div>
-            <h3>What the simulation does</h3>
+            <h3>What the stress test measures</h3>
             <p>It uses fixed seeded random streams. The same plan and seed always produce the same result. The A/B comparison is paired: households, weather, and failure draws do not shuffle when the checking policy changes.</p>
             <p>Cold exposure accumulates first. Need for a visit appears later using a lag shape that peaks around five days after cold weather, then check-ins, escalation, and limited visit capacity decide whether anyone finds it.</p>
           </div>
           <div>
-            <h3>What it does not do</h3>
+            <h3>What the stress test cannot say</h3>
             <p>It does not predict illness, death, ambulance demand, or what will happen to a real person. It does not use real vulnerable-person locations or send real messages.</p>
             <p>Not modelled: power cuts, heating breakdowns, care-worker rosters, medicines, hospital care, falls, mental health, informal help already in place, or any real household outcome. The December 2022 replay uses reconstructed weather after the fact, so it cannot show what forecasters, neighbours, or services knew at the time.</p>
             <p><strong>This is a planning stress test, not a prediction about any person or street.</strong></p>
           </div>
         </div>
         <p class="plain-note provenance-note"><span class="badge badge-sample">SAMPLE</span> The bundled street and weather are fictional. <span class="badge badge-modelled">MODELLED</span> Simulation outputs come from labelled assumptions. Read the full mirror in <code>docs/ASSUMPTIONS.md</code>.</p>
-        <div class="closing-actions"><a class="button secondary" href="#planner">Adjust the plan and re-run</a></div>
+        <div class="closing-actions"><a class="button secondary" href="#planner">Build the check-in plan</a></div>
       </section>
     </main>
   </div>
