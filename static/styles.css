@@ -840,6 +840,7 @@ input:hover {
 }
 
 .plan-timeline span {
+  position: relative;
   border-right: 1px solid rgba(255,255,255,0.045);
 }
 
@@ -849,6 +850,20 @@ input:hover {
 
 .plan-timeline span.plan-escalation {
   background: rgba(245,158,11,0.34);
+}
+
+.plan-timeline span.plan-escalation.plan-check {
+  background: var(--amber);
+}
+
+.plan-timeline span.plan-escalation.plan-check::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 36%;
+  content: "";
+  background: rgba(10,10,10,0.72);
 }
 
 .plan-timeline span.plan-capacity {

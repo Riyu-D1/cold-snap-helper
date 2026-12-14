@@ -376,10 +376,21 @@ function updatePlanSummary() {
   }
   elements.planTimeline.innerHTML = Array.from({ length: 24 }, (_, hour) => {
     const classes = [];
-    if (escalationHours.has(hour)) classes.push("plan-escalation");
-    if (checkHours.has(hour)) classes.push("plan-check");
-    if (hour >= 9 && hour < 17 && plan.visitCapacityPerDay > 0) classes.push("plan-capacity");
-    return `<span class="${classes.join(" ")}" title="${hourLabel(hour)}"></span>`;
+    const parts = [];
+    if (escalationHours.has(hour)) {
+      classes.push("plan-escalation");
+      parts.push("escalation step");
+    }
+    if (checkHours.has(hour)) {
+      classes.push("plan-check");
+      parts.push("scheduled check");
+    }
+    if (hour >= 9 && hour < 17 && plan.visitCapacityPerDay > 0) {
+      classes.push("plan-capacity");
+      parts.push("routine visit hours");
+    }
+    const label = parts.length ? `${hourLabel(hour)} · ${parts.join(" + ")}` : hourLabel(hour);
+    return `<span class="${classes.join(" ")}" title="${label}"></span>`;
   }).join("");
   elements.planDecision.textContent = plan.selectedPolicy === "stop"
     ? `Current choice: check-ins at ${checks.map((check) => hourLabel(check.hour)).join(" and ")}, then stop new routine escalation after the thaw. The comparison will test what that costs Mrs A on Day Five.`
