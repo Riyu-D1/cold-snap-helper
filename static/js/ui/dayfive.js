@@ -370,8 +370,8 @@ function updatePlanSummary() {
   const escalationHours = new Set();
   for (const check of checks) {
     for (const step of plan.escalation) {
-      const hour = check.hour + step.delayHours;
-      if (hour >= 0 && hour < 24) escalationHours.add(hour);
+      const hour = (check.hour + step.delayHours) % 24;
+      escalationHours.add(hour);
     }
   }
   elements.planTimeline.innerHTML = Array.from({ length: 24 }, (_, hour) => {
