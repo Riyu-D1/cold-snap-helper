@@ -658,11 +658,11 @@ function formatCacheAge(ms) {
 
 function updateProvenanceDock() {
   if (activeWeather.provenance === "LIVE") {
-    elements.provenanceDock.innerHTML = `<span class="badge badge-live">LIVE</span> ${escapeHtml(activeWeather.place)}`;
+    if (elements.provenanceDock) elements.provenanceDock.innerHTML = `<span class="badge badge-live">LIVE</span> ${escapeHtml(activeWeather.place)}`;
   } else if (activeWeather.provenance === "OFFICIAL") {
-    elements.provenanceDock.innerHTML = `<span class="badge badge-official">OFFICIAL</span> December 2022 weather replay · <span class="badge badge-sample">SAMPLE</span> households`;
+    if (elements.provenanceDock) elements.provenanceDock.innerHTML = `<span class="badge badge-official">OFFICIAL</span> December 2022 weather replay · <span class="badge badge-sample">SAMPLE</span> households`;
   } else {
-    elements.provenanceDock.innerHTML = `<span class="badge badge-sample">SAMPLE</span> bundled fictional street`;
+    if (elements.provenanceDock) elements.provenanceDock.innerHTML = `<span class="badge badge-sample">SAMPLE</span> bundled fictional street`;
   }
 }
 

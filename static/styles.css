@@ -345,7 +345,7 @@ figcaption,
   position: relative;
   scroll-margin-top: calc(var(--nav-height) + 0.8rem);
   min-height: 100svh;
-  padding: clamp(1.5rem, 3vw, 3rem) 0;
+  padding: clamp(1.25rem, 2vw, 2rem) 0;
   border-top: 1px solid var(--hairline);
 }
 
@@ -1366,19 +1366,6 @@ input:hover {
   color: var(--secondary);
 }
 
-.provenance-dock {
-  position: fixed;
-  right: var(--gutter);
-  bottom: 1rem;
-  z-index: 45;
-  max-width: min(24rem, calc(100vw - 2rem));
-  padding: 0.48rem 0.62rem;
-  border: 1px solid var(--hairline-strong);
-  color: var(--secondary);
-  background: var(--canvas);
-  box-shadow: var(--shadow);
-  font-size: 0.6rem;
-}
 
 .noscript-warning {
   position: fixed;
@@ -1611,15 +1598,6 @@ input:hover {
     box-shadow: var(--shadow-elevated);
   }
 
-  .provenance-dock {
-    position: static;
-    width: max-content;
-    max-width: calc(100% - 2rem);
-    margin: 0 auto 1rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
 @media (max-width: 430px) {
@@ -2308,4 +2286,281 @@ html.m-enter-done .hero-street {
 
 .plan-instrument.is-running .run-street-canvas {
   margin-bottom: 0;
+}
+
+
+/* Instrument visuals: live signal path and archive temperature trace. */
+.signal-path {
+  margin-top: clamp(2rem, 7vh, 4.5rem);
+}
+
+.signal-track div {
+  min-height: clamp(13rem, 25vh, 17rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.signal-index {
+  margin-bottom: auto;
+  color: var(--amber);
+  font-family: "Doto", "Geist Mono", monospace;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 0.85;
+}
+
+.signal-track strong {
+  font-size: clamp(1.15rem, 2vw, 1.8rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.signal-track small {
+  max-width: 16rem;
+  margin-top: 0.7rem;
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
+.weather-trace {
+  position: relative;
+  height: clamp(17rem, 34vh, 22rem);
+  margin-top: 0.8rem;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.weather-trace ol {
+  position: absolute;
+  inset: 2.5rem 1rem 2.1rem 3rem;
+  display: grid;
+  grid-template-columns: repeat(21, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weather-trace li {
+  position: relative;
+  border-left: 1px solid rgba(255,255,255,0.055);
+}
+
+.trace-range,
+.trace-min,
+.trace-max {
+  position: absolute;
+  left: calc(50% - 1px);
+  width: 2px;
+}
+
+.trace-range {
+  bottom: var(--bottom);
+  height: var(--span);
+  background: rgba(250,250,250,0.42);
+}
+
+.trace-min,
+.trace-max {
+  height: 2px;
+  width: min(1.15rem, 68%);
+  left: 16%;
+  background: var(--ink);
+}
+
+.trace-min { bottom: var(--bottom); }
+.trace-max { bottom: calc(var(--bottom) + var(--span)); }
+
+.weather-trace b,
+.weather-trace em {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: "Geist Mono", monospace;
+  font-size: 0.53rem;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+.weather-trace b {
+  bottom: -1.45rem;
+  color: var(--muted);
+}
+
+.weather-trace em {
+  top: 0.25rem;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+
+.trace-zero {
+  position: absolute;
+  left: 3rem;
+  right: 1rem;
+  bottom: calc(30% + 1.4rem);
+  border-top: 1px solid rgba(250,250,250,0.32);
+  color: var(--secondary);
+  font-family: "Geist Mono", monospace;
+  font-size: 0.56rem;
+}
+
+.trace-zero i {
+  position: absolute;
+  right: 0;
+  top: -1.15rem;
+  font-style: normal;
+}
+
+.trace-limit {
+  position: absolute;
+  left: 0.55rem;
+  z-index: 1;
+  color: var(--muted);
+  font-family: "Geist Mono", monospace;
+  font-size: 0.56rem;
+}
+
+.trace-high { top: 2.25rem; }
+.trace-low { bottom: 2rem; }
+
+.trace-coldest .trace-range,
+.trace-coldest .trace-min,
+.trace-coldest .trace-max {
+  background: var(--ink);
+}
+
+.trace-thaw .trace-range,
+.trace-thaw .trace-min,
+.trace-thaw .trace-max,
+.trace-dayfive .trace-range,
+.trace-dayfive .trace-min,
+.trace-dayfive .trace-max {
+  background: var(--amber);
+}
+
+.archive-key {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 1px;
+  border: 1px solid var(--hairline);
+  border-top: 0;
+  background: var(--hairline);
+}
+
+.archive-key span {
+  padding: 0.65rem 0.75rem;
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.archive-key strong {
+  margin-right: 0.45rem;
+  color: var(--ink);
+  font-family: "Geist Mono", monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 719px) {
+  .signal-track {
+    grid-template-columns: 1fr;
+  }
+
+  .signal-track i {
+    width: 1px;
+    height: 2rem;
+    margin: 0 auto;
+  }
+
+  .signal-track div {
+    min-height: 9rem;
+  }
+
+  .weather-trace {
+    height: 15rem;
+  }
+
+  .weather-trace ol {
+    inset-left: 2rem;
+  }
+
+  .weather-trace b {
+    visibility: hidden;
+  }
+
+  .weather-trace li:nth-child(4n+1) b,
+  .weather-trace li[class] b {
+    visibility: visible;
+  }
+
+  .archive-key {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Final interface-guideline polish. */
+a,
+button,
+input,
+select {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.dot-number,
+.delta-number,
+.result-number,
+td[data-label] {
+  font-variant-numeric: tabular-nums;
+}
+
+.live-panel .section-heading,
+.replay-panel .section-heading {
+  max-width: none;
+}
+
+.signal-track .signal-index {
+  margin-bottom: auto;
+  color: var(--amber);
+  font-family: "Doto", "Geist Mono", monospace;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 0.85;
+}
+
+.signal-track div {
+  min-height: clamp(15rem, 30vh, 19rem);
+}
+
+.honesty-grid > div {
+  padding: clamp(0.85rem, 1.5vw, 1.15rem);
+}
+
+.evidence-strip > span {
+  padding-block: 0.7rem;
+}
+
+@media (min-width: 720px) {
+  .evidence-strip span {
+    min-height: 5.5rem;
+  }
+
+  .honesty-grid p {
+    margin-bottom: 0.7rem;
+    font-size: 0.93rem;
+    line-height: 1.45;
+  }
+
+  .closing-actions {
+    margin-top: 0.8rem;
+  }
 }

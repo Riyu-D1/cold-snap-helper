@@ -5,9 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#0A0A0A">
   <link rel="icon" href="data:,">
   <meta name="description" content="Freeze one fictional street 1,000 times and test whether a check-in plan still finds Mrs A on Day Five.">
   <title>Day Five: The Street That Freezes</title>
+  <link rel="preload" href="./fonts/geist-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/geist-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/doto-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css">
   <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
   <link rel="modulepreload" href="./js/ui/dayfive.js">
@@ -90,14 +94,14 @@
               <legend>Scheduled check-ins</legend>
               <div class="control-row two-up">
                 <label><span>Morning</span>
-                  <select id="morningHour">
+                  <select id="morningHour" name="morningHour">
                     <option value="7">07:00</option>
                     <option value="9" selected>09:00</option>
                     <option value="11">11:00</option>
                   </select>
                 </label>
                 <label><span>Channel</span>
-                  <select id="morningChannel">
+                  <select id="morningChannel" name="morningChannel">
                     <option value="text" selected>text</option>
                     <option value="call">call</option>
                     <option value="knock">neighbour knock</option>
@@ -106,14 +110,14 @@
               </div>
               <div class="control-row two-up">
                 <label><span>Evening</span>
-                  <select id="eveningHour">
+                  <select id="eveningHour" name="eveningHour">
                     <option value="17">17:00</option>
                     <option value="18" selected>18:00</option>
                     <option value="20">20:00</option>
                   </select>
                 </label>
                 <label><span>Channel</span>
-                  <select id="eveningChannel">
+                  <select id="eveningChannel" name="eveningChannel">
                     <option value="text">text</option>
                     <option value="call" selected>call</option>
                     <option value="knock">neighbour knock</option>
@@ -128,13 +132,13 @@
               <legend>If there is no reply</legend>
               <div class="control-row escalation-row">
                 <label><span>Escalation order</span>
-                  <select id="escalationOrder">
+                  <select id="escalationOrder" name="escalationOrder">
                     <option value="call-knock" selected>call, then knock, then visit</option>
                     <option value="knock-call">knock, then call, then visit</option>
                   </select>
                 </label>
                 <label><span>Delay before next step</span>
-                  <select id="escalationDelay">
+                  <select id="escalationDelay" name="escalationDelay">
                     <option value="2" selected>2 hours</option>
                     <option value="4">4 hours</option>
                     <option value="6">6 hours</option>
@@ -147,7 +151,7 @@
             <fieldset>
               <legend>Visit capacity and Day Five</legend>
               <label class="capacity-row"><span>Routine visits available each day</span>
-                <input id="capacity" type="number" min="0" max="8" step="1" value="3" inputmode="numeric">
+                <input id="capacity" name="capacity" type="number" min="0" max="8" step="1" value="3" inputmode="numeric">
               </label>
               <div class="choice-cards" role="radiogroup" aria-label="When checking stops">
                 <label class="choice-card">
@@ -255,27 +259,22 @@
         </div>
         <form id="postcodeForm" class="postcode-form">
           <label><span>UK postcode</span>
-            <input id="postcodeInput" type="text" autocomplete="postal-code" inputmode="text">
+            <input id="postcodeInput" name="postcode" type="text" autocomplete="postal-code" inputmode="text" spellcheck="false">
           </label>
           <button type="submit" class="secondary">Use live weather</button>
           <button type="button" id="backToSample" class="secondary" hidden>Back to bundled street</button>
         </form>
         <p id="postcodeStatus" class="status-message" role="status" aria-live="polite"></p>
-        <aside class="instrument-note signal-path" aria-label="Live weather data path">
+        <aside class="instrument-note signal-path" role="img" aria-label="Live weather data path: postcode checked locally, then fetched directly by the browser, with only the weather changing in the paired street.">
           <p class="instrument-label">Data path</p>
           <div class="signal-track">
-            <div><span>Input</span><strong>UK postcode</strong><small>Checked locally before any fetch.</small></div>
+            <div><span class="signal-index">01</span><strong>UK postcode</strong><small>Checked locally before any fetch.</small></div>
             <i aria-hidden="true"></i>
-            <div><span>Your browser</span><strong>Direct fetch</strong><small>postcodes.io and Open-Meteo see the request; the app host does not.</small></div>
+            <div><span class="signal-index">02</span><strong>Direct browser fetch</strong><small>postcodes.io and Open-Meteo see the request; the app host does not.</small></div>
             <i aria-hidden="true"></i>
-            <div><span>Same street</span><strong>Weather changes only</strong><small>Households, seed, failure streams, and plan stay paired.</small></div>
+            <div><span class="signal-index">03</span><strong>Weather changes only</strong><small>Households, seed, failure streams, and plan stay paired.</small></div>
           </div>
         </aside>
-        <div class="optional-steps" aria-label="What live mode does">
-          <div><span>01</span><strong>Check the postcode format</strong><p>Invalid or non-UK input is rejected before any fetch.</p></div>
-          <div><span>02</span><strong>Fetch directly from the browser</strong><p>postcodes.io and Open-Meteo are called by your browser, never by the app host.</p></div>
-          <div><span>03</span><strong>Change only the weather</strong><p>The same seeded households, failure streams, and plan run again under the LIVE forecast.</p></div>
-        </div>
         <div class="context-panels" id="contextPanels" hidden>
           <article class="context-card" id="weatherPanel"></article>
           <article class="context-card" id="ukhsaPanel"></article>
@@ -295,21 +294,41 @@
         </div>
         <aside class="instrument-note archive-strip" aria-label="December 2022 replay markers">
           <p class="instrument-label">ERA5 archive · London reference · OFFICIAL reconstructed weather</p>
-          <div class="archive-scale" role="img" aria-label="Archive timeline from 5 to 25 December 2022. Coldest day 16 December, thaw 19 December, modelled peak need 20 December, Day Five 21 December.">
-            <span class="archive-marker archive-edge" style="--at: 0%"><strong>05</strong><small>window opens</small></span>
-            <span class="archive-marker archive-key" style="--at: 55%"><strong>16</strong><small>coldest day</small></span>
-            <span class="archive-marker" style="--at: 70%"><strong>19</strong><small>ice starts melting</small></span>
-            <span class="archive-marker archive-key" style="--at: 80%"><strong>21</strong><small>Day Five</small></span>
-            <span class="archive-marker archive-edge archive-end" style="--at: 100%"><strong>25</strong><small>window closes</small></span>
+          <div class="weather-trace" role="img" aria-label="Daily minimum and maximum temperatures in the bundled December 2022 ERA5 archive. The coldest day is 16 December, the thaw begins on 19 December, and Day Five is 21 December.">
+            <span class="trace-limit trace-high">14°C</span>
+            <span class="trace-limit trace-low">−6°C</span>
+            <span class="trace-zero"><i>0°C</i></span>
+            <ol>
+              <li style="--bottom:53.0%; --span:18.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>05</b></li>
+              <li style="--bottom:38.0%; --span:24.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>06</b></li>
+              <li style="--bottom:16.0%; --span:37.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>07</b></li>
+              <li style="--bottom:10.0%; --span:34.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>08</b></li>
+              <li style="--bottom:8.0%; --span:36.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>09</b></li>
+              <li style="--bottom:10.0%; --span:35.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>10</b></li>
+              <li style="--bottom:9.0%; --span:17.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>11</b></li>
+              <li style="--bottom:15.0%; --span:22.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>12</b></li>
+              <li style="--bottom:14.0%; --span:19.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>13</b></li>
+              <li style="--bottom:6.0%; --span:27.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>14</b></li>
+              <li style="--bottom:4.0%; --span:30.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>15</b></li>
+              <li class="trace-coldest" style="--bottom:2.0%; --span:37.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>16</b><em>coldest</em></li>
+              <li style="--bottom:7.0%; --span:48.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>17</b></li>
+              <li style="--bottom:11.5%; --span:62.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>18</b></li>
+              <li class="trace-thaw" style="--bottom:73.5%; --span:20.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>19</b><em>thaw</em></li>
+              <li style="--bottom:49.5%; --span:43.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>20</b></li>
+              <li class="trace-dayfive" style="--bottom:47.5%; --span:36.0%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>21</b><em>Day Five</em></li>
+              <li style="--bottom:56.5%; --span:28.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>22</b></li>
+              <li style="--bottom:68.5%; --span:25.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>23</b></li>
+              <li style="--bottom:58.5%; --span:25.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>24</b></li>
+              <li style="--bottom:71.0%; --span:14.5%"><span class="trace-range"></span><span class="trace-min"></span><span class="trace-max"></span><b>25</b></li>
+            </ol>
           </div>
-          <span class="archive-caption">MODELLED households and consequences; the weather archive is the only observed part.</span>
+          <div class="archive-key">
+            <span><strong>16 DEC</strong> coldest archive day</span>
+            <span><strong>19 DEC</strong> observed thaw begins</span>
+            <span><strong>21 DEC</strong> modelled check-again day</span>
+          </div>
+          <span class="archive-caption">OFFICIAL reconstructed weather · MODELLED households and consequences.</span>
         </aside>
-        <div class="optional-steps replay-steps" aria-label="December 2022 replay reading">
-          <div><span>05</span><strong>Archive window opens</strong><p>ERA5 reconstructed daily weather begins on 5 December 2022.</p></div>
-          <div><span>16</span><strong>Coldest archive day</strong><p>16 December is the coldest day in the bundled reference series.</p></div>
-          <div><span>19</span><strong>Ice starts melting</strong><p>The observed archive thaw is not the end of the modelled consequence tail.</p></div>
-          <div><span>21</span><strong>Day Five check-again day</strong><p>Modelled need peaks after the thaw; households remain fictional stress-test cases.</p></div>
-        </div>
         <div id="replayPanel" class="context-card" hidden></div>
       </section>
 
@@ -334,10 +353,9 @@
           </div>
         </div>
         <p class="plain-note provenance-note"><span class="badge badge-sample">SAMPLE</span> The bundled street and weather are fictional. <span class="badge badge-modelled">MODELLED</span> Simulation outputs come from labelled assumptions. Read the full mirror in <code>docs/ASSUMPTIONS.md</code>.</p>
-        <div class="closing-actions"><a class="secondary" href="#planner">Adjust the plan and re-run</a></div>
+        <div class="closing-actions"><a class="button secondary" href="#planner">Adjust the plan and re-run</a></div>
       </section>
     </main>
-    <div class="provenance-dock" role="note" aria-label="Current data provenance"><span class="badge badge-sample">SAMPLE</span> bundled fictional street</div>
   </div>
 
   <section id="printCalendar" class="print-calendar" aria-label="Printable Day Five fridge calendar">
